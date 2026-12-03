@@ -1,0 +1,255 @@
+\documentclass[11pt,a4paper]{article}
+
+% ==============================================================================
+% MT417 - Laboratorio 3-4: Procesamiento Digital de Señales (2026-II)
+% Plantilla LaTeX conforme a la Sección 7 de la guía del curso
+% Compilar como: MT417_L34_GRUPO.pdf
+% ==============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{pdfpages}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+
+% Rutas de figuras (incluye figuras regeneradas por main_parte1.m en /datos)
+\graphicspath{{../datos/}{figuras/}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=green!45!black,
+    urlcolor=blue!70!black
+}
+
+% Estilo de código para Apéndices A (MATLAB) y B (C/C++ ESP32)
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=6pt,
+    frame=single,
+    breaklines=true,
+    captionpos=b,
+    tabsize=4,
+    keywordstyle=\color{blue!70!black}\bfseries,
+    commentstyle=\color{green!45!black}\itshape,
+    stringstyle=\color{red!60!black}
+}
+
+% Encabezado y pie de página
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{MT417 -- Laboratorio 3-4: Procesamiento Digital de Señales}
+\rhead{UNI -- FIM (2026-II)}
+\cfoot{\thepage}
+
+\begin{document}
+
+% ==============================================================================
+% PORTADA
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    {\Large \textbf{UNIVERSIDAD NACIONAL DE INGENIERÍA}}\\[0.2cm]
+    {\large Facultad de Ingeniería Mecánica -- Ingeniería Mecatrónica}\\
+    {\normalsize Departamento de Ingeniería Aplicada -- Ciclo Académico 2026-II}\\[2.2cm]
+
+    \rule{\linewidth}{0.6mm}\\[0.5cm]
+    {\LARGE \textbf{MT417 -- Laboratorio 3-4 de Procesamiento Digital de Señales}}\\[0.35cm]
+    {\Large Codificación del MP3 y Sistema Embebido de Grabación,\\Ecualización y Reproducción de Audio}\\[0.35cm]
+    \rule{\linewidth}{0.6mm}\\[2.0cm]
+
+    \begin{flushleft}
+        \textbf{Grupo:} \texttt{GRUPO X} \textit{(completar)}\\[0.3cm]
+        \textbf{Integrantes:}
+        \begin{itemize}
+            \item Integrante 1 -- Código UNI
+            \item Integrante 2 -- Código UNI
+            \item Integrante 3 -- Código UNI
+        \end{itemize}
+        \vspace{0.6cm}
+        \textbf{Docente:} Guillermo Joo\\
+        \textbf{Asistente:} Ronald Portocarrero\\[0.4cm]
+        \textbf{Repositorio Git:} \url{https://github.com/<usuario>/<repositorio>}
+    \end{flushleft}
+
+    \vfill
+    {\normalsize Lima, Perú -- 2026}
+\end{titlepage}
+
+% ==============================================================================
+% 1. RESUMEN (200 a 250 palabras, con resultados cuantitativos principales)
+% ==============================================================================
+\begin{abstract}
+\textit{[Redactar un resumen de 200 a 250 palabras que sintetice la implementación del códec MPEG-1 Layer III en MATLAB (Parte I), el sistema embebido de grabación, filtrado, ecualización y reproducción en ESP32-S3 (Parte II) y el módulo de transformada wavelet discreta (Problema 13), incluyendo los resultados cuantitativos clave: SNR, segSNR, NMR, razones de compresión, latencia de monitoreo, uso de CPU/memoria y tasa-distorsión comparada.]}
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\newpage
+
+% ==============================================================================
+% 2. INTRODUCCIÓN
+% ==============================================================================
+\section{Introducción}
+% Contexto de la codificación de audio y del procesamiento embebido, objetivos y contribuciones del trabajo.
+El procesamiento digital de señales de audio combina técnicas de codificación perceptual para reducir la tasa binaria sin degradación audible \cite{iso11172_3,brandenburg1994iso} con arquitecturas embebidas capaces de ejecutar filtrado, ecualización, compresión y decodificación en tiempo real.
+
+\subsection{Objetivos}
+\begin{itemize}
+    \item Implementar y validar un codificador y decodificador MPEG-1 Layer III completo en MATLAB desde sus fundamentos matemáticos.
+    \item Diseñar, construir y validar un sistema embebido autónomo basado en ESP32-S3 para adquisición, ecualización paramétrica, compresión IMA ADPCM, reproducción MP3/WAV y análisis wavelet en tiempo real.
+    \item Evaluar cuantitativamente el compromiso tasa--distorsión--complejidad entre MP3, IMA ADPCM y compresión wavelet.
+\end{itemize}
+
+\subsection{Contribuciones del trabajo}
+% Resumir contribuciones y extensiones logradas por el grupo.
+
+% ==============================================================================
+% 3. MARCO TEÓRICO
+% ==============================================================================
+\section{Marco Teórico}
+% Solo lo que se usa después: psicoacústica, bancos de filtros y MDCT, cuantificación y Huffman, filtros IIR/EQ, ADPCM y wavelets.
+
+\subsection{Psicoacústica y Enmascaramiento}
+% Escala Bark (Zwicker-Terhardt), umbral absoluto Tq(f), asimetría tono/ruido y entropía perceptual [12,13,15,16].
+
+\subsection{Banco Polifásico Pseudo-QMF y Transformada Híbrida MDCT}
+% Formulación polifásica [5,10], TDAC y condiciones de Princen-Bradley / Edler [17,22], mariposas de alias.
+
+\subsection{Cuantificación No Uniforme y Codificación de Huffman}
+% Ley de potencia 3/4, lazos interno/externo, entropía de Shannon y códigos de Huffman [23,24].
+
+\subsection{Filtros IIR en Punto Flotante y Ecualización Paramétrica}
+% Transformación bilineal, formas directas/transpuestas, biquads Bristow-Johnson [28].
+
+\subsection{Compresión Diferencial Adaptativa IMA ADPCM}
+% Predictor de primer orden, ganancia de predicción, adaptación de paso [29,30].
+
+\subsection{Análisis Multirresolución y Transformada Wavelet Discreta}
+% Mallat [37], Daubechies [38], lifting y umbralado suave de Donoho-Johnstone [39,40].
+
+% ==============================================================================
+% 4. PARTE I: CODIFICADOR MP3 (PROBLEMAS 1 A 6)
+% ==============================================================================
+\section{Parte I: Codificador y Decodificador MPEG-1 Layer III}
+% Metodología por bloque, resultados de los Problemas 1 a 6 y discusión.
+
+\subsection{Problema 1: Banco de Filtros Polifásico de Análisis y Síntesis}
+% Demostración analítica, reducción de multiplicaciones, respuesta en frecuencia, prueba de tonos y reconstrucción.
+% Ejemplo de figura directa desde /datos:
+% \begin{figure}[H]
+%   \centering
+%   \includegraphics[width=0.92\linewidth]{fig_problema1_subbandas.png}
+%   \caption{Respuesta en magnitud del prototipo $h[n]$ y de las 32 subbandas del banco polifásico.}
+%   \label{fig:p1_subbandas}
+% \end{figure}
+
+\subsection{Problema 2: Modelo Psicoacústico II}
+% Escala Bark, Tq(f), impredictibilidad, tonalidad, SMR, PE y conmutación de ventanas.
+
+\subsection{Problema 3: MDCT, Conmutación de Ventanas y Reducción de Alias}
+% Princen-Bradley, ventanas asimétricas, inversión de subbandas impares, mariposas de alias y pre-eco.
+
+\subsection{Problema 4: Cuantificación No Uniforme, Lazos de Control y Huffman}
+% Offset -0.0946, búsqueda binaria vs lineal, NMR antes/después, redundancia Huffman, scfsi y reserva de bits.
+
+\subsection{Problema 5: Formateo del Flujo de Bits y Decodificador}
+% Cabecera 32 bits, CRC-16, padding, decodificador, validación con FFmpeg e inyección de errores BER.
+
+\subsection{Problema 6: Evaluación del Códec (Tasa, Distorsión, Calidad y Complejidad)}
+% Tabla tasa-distorsión, SNR/segSNR/NMR, espectrogramas, prueba MUSHRA (y PEAQ si aplica), comparación con LAME/FFmpeg y perfilador.
+
+% ==============================================================================
+% 5. PARTE II: SISTEMA EMBEBIDO (PROBLEMAS 7 A 12)
+% ==============================================================================
+\section{Parte II: Sistema Embebido de Grabación, Ecualización y Reproducción}
+% Requisitos, arquitectura de hardware, arquitectura de firmware, resultados de los Problemas 7 a 12 y discusión.
+
+\subsection{Requisitos y Arquitectura de Hardware}
+% Cadena de conversión exigida (INMP441 -> ESP32-S3 -> MAX98357A -> Altavoz), mapa de pines y justificación técnica.
+
+\subsection{Arquitectura de Firmware en FreeRTOS}
+% Tareas en Core 0 (E/S, UI, SD) y Core 1 (DSP), colas/buffers circulares e intercambio seguro de coeficientes.
+
+\subsection{Problema 7: Caracterización del INMP441 y Frecuencia de Muestreo}
+
+\subsection{Problema 8: Filtros de Audio Fundamentales y Realización en Punto Flotante}
+
+\subsection{Problema 9: Ecualizador Paramétrico de Tres Bandas}
+
+\subsection{Problema 10: Grabación WAV y Compresión IMA ADPCM}
+
+\subsection{Problema 11: Reproductor MP3, WAV y ADPCM en Tiempo Real}
+
+\subsection{Problema 12: Integración, Interfaz y Validación del Sistema}
+
+% ==============================================================================
+% 6. WAVELETS EN EL ESP32 (PROBLEMA 13)
+% ==============================================================================
+\section{Wavelets en el ESP32}
+% Viabilidad, implementación lifting (Haar y db2, J=5, N=1024), bandas de octava, denoising Donoho-Johnstone y compresor wavelet.
+
+% ==============================================================================
+% 7. DISCUSIÓN INTEGRADORA
+% ==============================================================================
+\section{Discusión Integradora}
+% Comparación de MP3, ADPCM, códec perceptual embebido (si aplica) y compresión wavelet en una misma figura tasa-distorsión
+% y tabla de costo computacional; limitaciones y trabajo futuro.
+
+% ==============================================================================
+% 8. CONCLUSIONES
+% ==============================================================================
+\section{Conclusiones}
+\begin{enumerate}
+    \item \textit{[Conclusión 1 respaldada por resultado cuantitativo del informe.]}
+    \item \textit{[Conclusión 2 respaldada por resultado cuantitativo del informe.]}
+    \item \textit{[Conclusión 3 respaldada por resultado cuantitativo del informe.]}
+\end{enumerate}
+
+% ==============================================================================
+% 9. REFERENCIAS
+% ==============================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+
+% ==============================================================================
+% 10. APÉNDICES (no cuentan dentro del límite de 30 páginas del cuerpo)
+% ==============================================================================
+\newpage
+\appendix
+
+\section{Código MATLAB de la Parte I}
+% Organizado por bloque usando \lstinputlisting[language=Matlab]{../parte1_mp3/...}
+
+\section{Firmware de la Parte II}
+% Módulos principales y configuración del proyecto usando \lstinputlisting[language=C++]{../parte2_firmware/...}
+
+\section{Planos Electrónicos}
+% Esquemático, capas de la PCB y vista 3D insertados como PDF vectorial (\includepdf{../hardware/esquematico/...})
+
+\section{Lista de Materiales y Costo}
+% Tabla consolidada a partir de hardware/MT417_Lista_Materiales_Laboratorio_3-4.csv
+
+\section{Tablas de Mediciones Completas}
+% Tablas completas de caracterización del INMP441, ADC1, latencias microSD, ciclos CPU, MUSHRA y prueba de 30 min.
+
+\section{Manual de Uso del Dispositivo}
+% Guía rápida de encendido, modos (Grabar, Reproducir, Monitorear, Wavelet), controles y formato de la tarjeta microSD.
+
+\end{document}
