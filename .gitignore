@@ -1,7 +1,70 @@
-# MATLAB
+# ==============================================================================
+# MT417 - Laboratorio 3-4: Procesamiento Digital de Señales
+# Archivo .gitignore para mantener limpio el repositorio de entrega en GitHub
+# ==============================================================================
+
+# --- MATLAB (Parte I) ---
 *.asv
 *.m~
 *.mat~
 *.log
+*.mex*
+datos/tmp_*.mp3
+datos/tmp_*.wav
+
+# --- Firmware ESP32 / ESP32-S3 (Parte II: Arduino / PlatformIO / ESP-IDF) ---
+parte2_firmware/**/.pio/
+parte2_firmware/**/build/
+parte2_firmware/**/managed_components/
+*.elf
+*.bin
+*.map
+*.o
+*.d
+sdkconfig.old
+
+# --- Carpeta local de pruebas multimedia (NO forma parte de la entrega oficial) ---
+pruebas/
+*.mp4
+*.mvid
+*.avi
+*.mkv
+
+# --- Diseño Electrónico y CAD (KiCad / Fusion / FreeCAD en /hardware) ---
+hardware/**/*-backups/
+hardware/**/*.kicad_prl
+hardware/**/fp-info-cache
+hardware/**/*.bak
+hardware/**/*.bck
+hardware/**/*.lck
+hardware/**/*.FCBak
+~$*.xlsx
+~$*.docx
+
+# --- LaTeX (Informe en /informe) ---
+# Nota: MT417_L34_GRUPO.pdf SÍ se incluye en el repositorio según la guía.
+informe/**/*.aux
+informe/**/*.bbl
+informe/**/*.blg
+informe/**/*.fdb_latexmk
+informe/**/*.fls
+informe/**/*.log
+informe/**/*.out
+informe/**/*.synctex.gz
+informe/**/*.toc
+informe/**/*.lof
+informe/**/*.lot
+informe/**/*.nav
+informe/**/*.snm
+informe/**/*.vrb
+informe/**/_minted-*
+
+# --- Sistema Operativo / Editores ---
 .DS_Store
 Thumbs.db
+desktop.ini
+.vscode/.browse*
+.vscode/ipch/
+.idea/
+__pycache__/
+*.pyc
