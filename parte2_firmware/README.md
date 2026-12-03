@@ -1,56 +1,68 @@
 # Parte II — Firmware ESP32-S3 (`parte2_firmware/`)
 
-Firmware modular en tiempo real sobre **FreeRTOS (Núcleo 0: E/S, MicroSD y UI; Núcleo 1: DSP, Filtros, EQ, Códecs y DWT)** para el sistema embebido de grabación, ecualización y reproducción de audio MT417.
+Firmware modular completo en tiempo real sobre **FreeRTOS dual-core** para el sistema embebido de grabación, filtrado, ecualización, compresión, reproducción y análisis Wavelet (**Problemas 7 a 13**) sobre **ESP32-S3-DevKitC-1 N16R8** (16 MB Flash, 8 MB OPI PSRAM), verificado contra [`hardware/esquematico/Schematic_PDS-PCB_2026-12-03.pdf`](../hardware/esquematico/Schematic_PDS-PCB_2026-12-03.pdf).
 
 ---
 
-## Estructura de la Carpeta
+## 1. Arquitectura Dual-Core y Módulos (`mt417_audio_dsp/`)
 
-```text
-parte2_firmware/
-├── README.md                  # Esta guía de compilación, uso y mapa de módulos
-├── mt417_audio_dsp/           # Proyecto principal de firmware (ESP32-S3 / Arduino-ESP32 + esp-dsp)
-│   ├── mt417_audio_dsp.ino    # Inicialización y tareas FreeRTOS (Core 0 / Core 1)
-│   ├── pinout_config.h        # Mapa centralizado de pines (ver hardware/ARQUITECTURA_PROTOTIPO.md)
-│   ├── audio_i2s.h / .cpp     # Salida I2S1 TX hacia MAX98357A + control de volumen y vúmetro
-│   ├── audio_synth.h / .cpp   # Generador de tonos/chirp/melodías de prueba (Hito 1)
-│   └── ui_display.h / .cpp    # Interfaz TFT 1.54" ST7789 (240x240) + Encoder rotativo
-└── scripts_apoyo/             # Scripts MATLAB/Python de apoyo a Parte II (coeficientes .h, ref. ADPCM)
+* **Núcleo 1 (Prioridad 5):** `task_dsp` — decodificación (`libhelix-mp3`, WAV PCM, IMA ADPCM, `.wvl`), banco de filtros `esp-dsp`, ecualizador paramétrico de 3 bandas (doble banco atómico sin clics + limitador suave), codificación `IMA ADPCM`, análisis Wavelet *lifting* en vivo y salida `I²S1 TX`.
+* **Núcleo 0:** `task_i2s_rx` (prio 4, `INMP441` + HPF DC 20 Hz), `task_sd_io` (prio 3, escritura 512 B y precarga `StreamBuffer`), `task_ui` (prio 2, **sprite PSRAM 240×240 sin parpadeo** + encoder + potenciómetros `ADC1`), `task_cli` (prio 1, consola serie de mediciones y prueba de 30 min).
+
+| Problema | Subsistemas Exigidos | Estado | Módulos en `mt417_audio_dsp/` |
+| :---: | :--- | :---: | :--- |
+| **Prob. 7** | Adquisición `INMP441` (`I²S0 RX` 24→32 bits, `float`, HPF DC 20 Hz) + tonos `MAX98357A` | ✅ Completo | `audio_mic.*`, `audio_i2s.*`, `audio_synth.*` |
+| **Prob. 8** | Filtros FIR (`N=64` Hamming alineado 16 B) e IIR (Butterworth, Chebyshev, BP, Notch) con `esp-dsp` + benchmark ciclos | ✅ Completo | `filter_coeffs.h`, `dsp_filters.*` |
+| **Prob. 9** | EQ paramétrico 3 bandas (Bristow-Johnson, guarda Nyquist a 16 kHz) + 3 potenciómetros `ADC1` calibrados + curva en vivo | ✅ Completo | `dsp_eq.*`, `ui_pots.*` |
+| **Prob. 10** | Grabación `WAV PCM` e `IMA ADPCM` (`nBlockAlign=256`, 505 m/bloque) en `microSD` (512 B) + buffer 6 s en PSRAM | ✅ Completo | `ima_adpcm.*`, `sd_storage.*` |
+| **Prob. 11** | Reproductor `MP3` (`libhelix-mp3`), `WAV`, `ADPCM` y `.wvl` con cambio dinámico de `fs` sin clics + prueba THD | ✅ Completo | `audio_player.*`, `audio_i2s.*` |
+| **Prob. 12** | Integración de 7 modos en sprite PSRAM sin parpadeo, *Monitorear* anti-acople, latencia y prueba de resistencia 30 min | ✅ Completo | `mt417_audio_dsp.ino`, `psram_canvas.h`, `ui_display.*`, `serial_cli.*` |
+| **Prob. 13** | DWT/IDWT *lifting* (Haar y `db2`, $J=5$, $N=1024$), espectro 6 octavas, *denoising* Donoho-Johnstone OLA y compresor `.wvl` | ✅ Completo | `dsp_wavelet.*` |
+
+---
+
+## 2. Mapa de Pines Verificado (PCB `PDS-PCB Rev 1.0`)
+
+| Periférico | Bus | GPIOs |
+| :--- | :--- | :--- |
+| **TFT ST7789 1.54" (240×240)** | SPI2 (`FSPI`, 40 MHz) | `SCK=12`, `MOSI=11`, `CS=10`, `DC=9`, `RST=8`, `BL=7` |
+| **Encoder Rotativo KY-040** | GPIO + PCNT | `CLK=1`, `DT=2`, `SW=42` |
+| **Amplificador MAX98357A** | `I²S1` (TX) | `BCLK=39`, `LRC=40`, `DIN=41` |
+| **Micrófono INMP441** | `I²S0` (RX) | `SCK=15`, `WS=16`, `SD=17` (`L/R` a GND) |
+| **MicroSD (3.3 V)** | SPI3 (`HSPI`, 20 MHz) | `SCK=14`, `MISO=13`, `MOSI=21`, `CS=47` |
+| **Potenciómetros EQ 3 Bandas** | `ADC1` calibrado | **`S1=GPIO 6` (Graves)**, **`S2=GPIO 5` (Medios)**, **`S3=GPIO 4` (Agudos)** |
+
+---
+
+## 3. Compilación y Carga (Arduino IDE / `arduino-cli`)
+
+### Configuración obligatoria en Arduino IDE (core `esp32` 3.x)
+* **Placa:** `ESP32S3 Dev Module`
+* **Flash Size:** `16MB (128Mb)`
+* **PSRAM:** **`OPI PSRAM`** *(requerido para el sprite 240×240 sin parpadeo y la grabación de 6 s en RAM)*
+* **USB CDC On Boot:** `Enabled` *(para el Monitor Serie a 115200 bps)*
+* **Librerías externas:** `Adafruit GFX Library`, `Adafruit ST7735 and ST7789 Library`, `ESP32Encoder` (`esp-dsp` y `libhelix-mp3` ya vienen precompilados en el core `esp32 3.3.x`).
+
+### Compilación por línea de comandos (`arduino-cli`)
+```powershell
+arduino-cli compile --fqbn "esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,USBMode=hwcdc,CDCOnBoot=cdc" parte2_firmware/mt417_audio_dsp
 ```
 
 ---
 
-## Mapa de Módulos vs. Problemas de la Rúbrica (Problemas 7 a 13)
+## 4. Controles de Interfaz y Consola Serie (115200 bps)
 
-| Problema | Subsistemas Exigidos | Estado Actual | Módulo Previsto en `mt417_audio_dsp/` |
-| :---: | :--- | :---: | :--- |
-| **Prob. 7** | Adquisición `INMP441` (`I2S0 RX` 24→32 bits, float, HPF DC) + tono `MAX98357A` | 🟡 Parcial (TX listo, falta RX) | `audio_mic.h / .cpp` |
-| **Prob. 8** | Filtros FIR (`N=64`) y biquad Butterworth con `esp-dsp` (`dsps_fir_f32_ae32`, `dsps_biquad_f32_ae32`) | ⬜ Pendiente | `dsp_filters.h / .cpp` + `filter_coeffs.h` |
-| **Prob. 9** | Ecualizador paramétrico 3 bandas (Bristow-Johnson) + 3 potenciómetros `ADC1` calibrados + intercambio seguro | ⬜ Pendiente | `dsp_eq.h / .cpp` + `ui_pots.h / .cpp` |
-| **Prob. 10** | Grabación `WAV PCM` e `IMA ADPCM` (`nBlockAlign=256`) en `microSD` + buffer 5 s en RAM/PSRAM | ⬜ Pendiente | `sd_storage.h / .cpp` + `ima_adpcm.h / .cpp` |
-| **Prob. 11** | Reproductor `MP3` (punto fijo), `WAV` y `ADPCM` en tiempo real con EQ/filtros + prueba THD | ⬜ Pendiente | `audio_player.h / .cpp` |
-| **Prob. 12** | Integración de modos (*Grabar*, *Reproducir*, *Monitorear*, *Wavelet*), latencia y prueba 30 min | 🟡 Base FreeRTOS | `mt417_audio_dsp.ino` + `ui_display.*` |
-| **Prob. 13** | Transformada Wavelet Discreta (*lifting* Haar y `db2`, $J=5$, $N=1024$), energía por octava y *denoising* | ⬜ Pendiente | `dsp_wavelet.h / .cpp` |
+### Encoder Rotativo + 3 Potenciómetros
+* **Giro:** navega menús/archivos, ajusta ganancia en *Monitorear*, cambia pestañas en *Wavelet* o ajusta volumen.
+* **Clic corto (`SW`):** entra al modo, reproduce/pausa, inicia/detiene grabación o alterna parámetros.
+* **Pulsación larga (`SW` ≥ 0.55 s):** vuelve al Menú Principal (o activa ajuste de Volumen estando en el Menú Principal).
+* **Potenciómetros `S1/S2/S3`:** ajustan Graves (`200 Hz`), Medios (`1 kHz`) y Agudos (`8 kHz` / `6 kHz` a 16 kHz) en `[-12, +12] dB` y despliegan automáticamente la **curva de respuesta en frecuencia en vivo** sobre el sprite PSRAM.
 
----
-
-## Cómo Compilar y Subir (Arduino IDE / CLI)
-
-1. Abre `parte2_firmware/mt417_audio_dsp/mt417_audio_dsp.ino` en **Arduino IDE** (con core `esp32` 3.x).
-2. En **Herramientas (Tools)** selecciona:
-   * **Placa:** `ESP32S3 Dev Module`
-   * **USB CDC On Boot:** `Enabled` *(si conectas por puerto `USB` nativo para Monitor Serie)*
-   * **PSRAM:** `OPI PSRAM` o `QSPI PSRAM` *(según el modelo exacto de tu módulo S3)*
-3. Librerías requeridas:
-   * `Adafruit GFX Library`
-   * `Adafruit ST7735 and ST7789 Library`
-   * `ESP32Encoder`
-   * Biblioteca `esp-dsp` (integrada en ESP-IDF / Arduino-ESP32 3.x para los Problemas 8 y 9)
-
----
-
-## Controles de la Interfaz Actual (Encoder 5 pines)
-
-* **Girar (`CLK` / `DT`):** desplaza el cursor por las pistas/modos o ajusta el volumen (`0%–100%` en pasos de `5%`).
-* **Click corto (`SW`):** selecciona pista o alterna *Reproducir / Pausa*.
-* **Mantener presionado (`SW` ≥ 0.55 s):** entra o sale del *Modo Volumen*.
+### Comandos del Monitor Serie (`help`)
+* `status` — Reporte completo de SRAM/PSRAM, *stack high-water marks*, carga CPU Core 1, underruns, latencia SD y lecturas `ADC1` en mV (Prob. 12c).
+* `bench_filters` / `bench_adpcm` / `bench_wavelet` — Medición exacta de ciclos por muestra/trama y verificación MSE/SNR (Prob. 8e, 10c/d, 13b).
+* `rec_silence [seg]` / `sd_latency [seg]` — Captura de silencio (`/rec/SILENCE.wav`, Prob. 7d) y ensayo de latencia de escritura SD de 60 s (Prob. 10a).
+* `sweep [eq|flt|both]` — Barrido digital en loopback interno guardado como WAV estéreo `[x, y]` (`/rec/SWEEP_XY.wav`) para estimar $\hat{H}(f)$ (Prob. 8e, 9d).
+* `thd_capture [8bit]` / `tone <hz> [8bit]` — Tono de 1 kHz con captura acústica simultánea por `INMP441` (16-bit vs cuantización 8-bit simulada en ESP32-S3, Prob. 7c y 11e).
+* `wvl_denoise` / `wvl_comp [q]` — *Denoising* Donoho-Johnstone OLA y compresión `.wvl` sobre la grabación PSRAM (Prob. 13d/e).
+* `stress [min]` — Secuenciador automatizado multimodo de 30 min con telemetría CSV cada 30 s (Prob. 12d).

@@ -3,33 +3,25 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/**
- * Inicializa el periferico I2S_NUM_1 en modo maestro transmisor (16 bits, estereo).
- */
-bool audio_i2s_init(uint32_t sampleRate);
+// =============================================================================
+// MT417 - Laboratorio 3-4: Salida I2S1 TX hacia MAX98357A
+// Soporta reconfiguracion dinamica de tasa sin clics (Prob. 11d), control de
+// volumen perceptual, conteo de underruns y simulacion 8-bit (Prob. 11e).
+// =============================================================================
 
-/**
- * Envia un bloque de muestras mono flotantes [-1.0, 1.0] al MAX98357A
- * duplicandolas a L/R, aplicando volumen maestro y actualizando el pico de VU.
- */
-void audio_i2s_write_mono(const float* monoSamples, size_t numFrames);
+bool     audio_i2s_init(uint32_t sampleRate);
+bool     audio_i2s_set_sample_rate(uint32_t sampleRate);
+uint32_t audio_i2s_get_sample_rate();
 
-/**
- * Envia silencio limpio al DMA para evitar zumbidos durante la pausa.
- */
-void audio_i2s_write_silence(size_t numFrames);
+void     audio_i2s_write_mono(const float* monoSamples, size_t numFrames);
+void     audio_i2s_write_silence(size_t numFrames);
+void     audio_i2s_arm_fade_in();
 
-/**
- * Ajusta el volumen digital maestro (0 a 100%).
- */
-void audio_i2s_set_volume(uint8_t volumePct);
+void     audio_i2s_set_volume(uint8_t volumePct);
+uint8_t  audio_i2s_get_volume();
+void     audio_i2s_set_quant8_sim(bool enable);
+bool     audio_i2s_get_quant8_sim();
 
-/**
- * Obtiene el volumen digital maestro actual (0 a 100%).
- */
-uint8_t audio_i2s_get_volume();
-
-/**
- * Retorna el nivel de pico normalizado [0.0, 1.0] para el vumetro en pantalla.
- */
-float audio_i2s_get_peak();
+float    audio_i2s_get_peak();
+uint32_t audio_i2s_get_underruns();
+void     audio_i2s_reset_underruns();
