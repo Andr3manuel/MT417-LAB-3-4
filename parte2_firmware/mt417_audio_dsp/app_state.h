@@ -56,7 +56,7 @@ struct AppConfig {
   volatile uint32_t      recSampleRate    = 22050;  // 16000, 22050 o 44100 Hz
   volatile WaveletType   waveletType      = WVL_DB2;
   volatile WaveletSubMode waveletSubMode  = WVL_SUB_SPECTRUM;
-  volatile uint8_t       monitorGainPct   = 35;
+  volatile uint8_t       monitorGainPct   = 60;
   volatile bool          eqOverrideSerial = false;  // Permite fijar EQ desde CLI sin pelea con pots
 };
 

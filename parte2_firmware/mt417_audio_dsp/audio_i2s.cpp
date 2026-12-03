@@ -103,8 +103,16 @@ void audio_i2s_write_mono(const float* monoSamples, size_t numFrames) {
     numFrames = AUDIO_MAX_BLOCK_FRAMES;
   }
 
-  float normVol = (float)s_volumePct / 100.0f;
-  float gain = (normVol > 0.0f) ? ((0.25f + 0.75f * normVol) * normVol) : 0.0f;
+  float gain = 0.0f;
+  uint8_t volPct = s_volumePct;
+  if (volPct <= 100) {
+    float normVol = (float)volPct / 100.0f;
+    gain = (normVol > 0.0f) ? ((0.35f + 0.65f * normVol) * normVol) : 0.0f;
+  } else {
+    // Boost digital suave hasta 2.2x (+6.8 dB) con soft-clipping tanh para pistas bajas
+    gain = 1.0f + ((float)(volPct - 100) / 50.0f) * 1.2f;
+  }
+  bool useSoftClip = (gain > 1.001f);
   bool q8 = s_quant8Sim;
   float maxAbs = 0.0f;
 
@@ -115,8 +123,12 @@ void audio_i2s_write_mono(const float* monoSamples, size_t numFrames) {
       x *= ((float)fade / (float)kFadeLen);
       fade++;
     }
-    if (x >  1.0f) x =  1.0f;
-    if (x < -1.0f) x = -1.0f;
+    if (useSoftClip) {
+      x = tanhf(x);
+    } else {
+      if (x >  1.0f) x =  1.0f;
+      if (x < -1.0f) x = -1.0f;
+    }
 
     if (q8) {
       // Cuantizacion uniforme de 8 bits simulada (255 niveles) para Prob. 11e en ESP32-S3
@@ -150,7 +162,7 @@ void audio_i2s_write_silence(size_t numFrames) {
 }
 
 void audio_i2s_set_volume(uint8_t volumePct) {
-  if (volumePct > 100) volumePct = 100;
+  if (volumePct > MAX_VOLUME_PCT) volumePct = MAX_VOLUME_PCT;
   s_volumePct = volumePct;
 }
 

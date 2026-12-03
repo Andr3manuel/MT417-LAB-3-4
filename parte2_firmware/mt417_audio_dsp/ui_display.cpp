@@ -708,10 +708,13 @@ static void render_config_dsp(Adafruit_GFX& g) {
 static void on_encoder_delta(int delta) {
   if (delta == 0) return;
 
+  // Ocultar de inmediato la ventana emergente de EQ al girar el encoder
+  ui_pots_dismiss_overlay();
+
   if (s_volOverlay) {
     int v = (int)audio_i2s_get_volume() + delta * 5;
     if (v < 0) v = 0;
-    if (v > 100) v = 100;
+    if (v > MAX_VOLUME_PCT) v = MAX_VOLUME_PCT;
     audio_i2s_set_volume((uint8_t)v);
     return;
   }
@@ -737,7 +740,7 @@ static void on_encoder_delta(int delta) {
     case MODE_MONITOR: {
       int mg = (int)g_cfg.monitorGainPct + delta * 5;
       if (mg < 5) mg = 5;
-      if (mg > 100) mg = 100;
+      if (mg > MAX_VOLUME_PCT) mg = MAX_VOLUME_PCT;
       g_cfg.monitorGainPct = (uint8_t)mg;
       audio_i2s_set_volume((uint8_t)mg);
       break;
@@ -759,6 +762,7 @@ static void on_encoder_delta(int delta) {
 }
 
 static void on_short_click() {
+  ui_pots_dismiss_overlay();
   if (s_volOverlay) {
     s_volOverlay = false;
     return;
@@ -901,6 +905,7 @@ static void on_short_click() {
 }
 
 static void on_long_press() {
+  ui_pots_dismiss_overlay();
   if (g_appMode == MODE_MENU) {
     s_volOverlay = !s_volOverlay;
   } else {
@@ -1002,9 +1007,9 @@ void ui_display_update() {
     case MODE_CONFIG_DSP: render_config_dsp(g); break;
   }
 
-  // Overlay interactivo de curva EQ durante 2.0 s tras girar cualquier potenciometro
+  // Overlay interactivo de curva EQ durante 1.4 s tras girar cualquier potenciometro
   uint32_t lastPotMs = ui_pots_last_change_ms();
-  if (lastPotMs > 0 && (now - lastPotMs) < 2000 && !s_volOverlay) {
+  if (lastPotMs > 0 && (now - lastPotMs) < 1400 && !s_volOverlay) {
     draw_live_eq_overlay(g);
   }
 

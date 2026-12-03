@@ -53,8 +53,9 @@
 #define AUDIO_MAX_BLOCK_FRAMES   512
 #define DEFAULT_REC_SAMPLE_RATE  22050  // Evita degeneracion high-shelf 8 kHz (Prob. 9b) y ejercita cambio fs vs 44.1 kHz (Prob. 11d)
 #define DEFAULT_PLAY_SAMPLE_RATE 44100
-#define DEFAULT_VOLUME_PCT       85
-#define DEFAULT_MONITOR_VOL_PCT  35     // Conservador para mitigar acople acustico en gabinete compacto
+#define DEFAULT_VOLUME_PCT       100    // Arranca al 100% (0 dBFS) para volumen pleno
+#define MAX_VOLUME_PCT           150    // Hasta 150% (+6.8 dB boost digital con soft-clipping)
+#define DEFAULT_MONITOR_VOL_PCT  60     // Punto de partida audible en modo Monitorear
 #define RAM_REC_SECONDS          6      // >= 5 s exigidos en Problema 10e (alojado en PSRAM)
 #define SD_REC_RING_BYTES        262144 // 256 KB PSRAM (> 5 s de margen ante picos de latencia SD)
 #define MAX_MEDIA_FILES          48

@@ -170,7 +170,7 @@ bool audio_synth_render_block(float* outMono, size_t numFrames, uint32_t sampleR
     if (freq > 0.45f * (float)sampleRate) freq = 0.45f * (float)sampleRate;
     double step = (double)TWO_PI_F * (double)freq / (double)sampleRate;
     for (size_t i = 0; i < numFrames; ++i) {
-      outMono[i] = 0.50f * sinf((float)s_phase);
+      outMono[i] = 0.90f * sinf((float)s_phase);
       s_phase += step;
       if (s_phase >= (double)TWO_PI_F) s_phase -= (double)TWO_PI_F;
     }
@@ -189,7 +189,7 @@ bool audio_synth_render_block(float* outMono, size_t numFrames, uint32_t sampleR
       float f = f0 * powf(ratio, u);
       s_phase += (double)TWO_PI_F * (double)f / (double)sampleRate;
       if (s_phase >= (double)TWO_PI_F) s_phase -= (double)TWO_PI_F;
-      outMono[i] = 0.45f * sinf((float)s_phase);
+      outMono[i] = 0.88f * sinf((float)s_phase);
       s_sweepSample++;
       if (s_sweepSample >= sweepTotal) s_sweepSample = 0;
     }
@@ -234,10 +234,10 @@ bool audio_synth_render_block(float* outMono, size_t numFrames, uint32_t sampleR
       float ph = (float)s_phase;
 
       if (timbre == TIMBRE_WARM_BELL) {
-        sample = (0.72f * sinf(ph) + 0.20f * sinf(2.0f * ph) + 0.08f * sinf(3.0f * ph)) * env * 0.55f;
+        sample = (0.72f * sinf(ph) + 0.20f * sinf(2.0f * ph) + 0.08f * sinf(3.0f * ph)) * env * 0.88f;
       } else {
         float sq = (sinf(ph) >= 0.0f ? 1.0f : -1.0f) * 0.55f + 0.30f * sinf(2.0f * ph);
-        sample = sq * env * 0.42f;
+        sample = sq * env * 0.78f;
       }
     }
 

@@ -612,7 +612,8 @@ static void task_dsp(void* pvParameters) {
         size_t n = total - pos;
         if (n > AUDIO_BLOCK_FRAMES) n = AUDIO_BLOCK_FRAMES;
         for (size_t i = 0; i < n; ++i) {
-          s_dspIn[i] = (float)src[pos + i] / 32768.0f;
+          // Preamp suave +8 dB (2.5x) para grabaciones de voz con INMP441
+          s_dspIn[i] = ((float)src[pos + i] / 32768.0f) * 2.5f;
         }
         s_ramPlayPos = pos + n;
         g_tel.ramPlayProgress = (float)s_ramPlayPos / (float)total;
@@ -637,15 +638,12 @@ static void task_dsp(void* pvParameters) {
         continue;
       }
 
-      // Compuerta de ruido -48 dBFS anti-acople (Prob. 12b)
-      if (g_cfg.monitorNoiseGate) {
-        float sumSq = 0.0f;
-        for (size_t i = 0; i < n; ++i) sumSq += s_dspIn[i] * s_dspIn[i];
-        float rms = sqrtf(sumSq / (float)n);
-        if (rms < 0.0040f) { // ~ -48 dBFS
-          for (size_t i = 0; i < n; ++i) s_dspIn[i] *= 0.08f;
-        }
-      }
+      // Compuerta de ruido -48 dBFS anti-acople (Prob. 12b) + preamp digital +12 dB (INMP441)
+      float sumSq = 0.0f;
+      for (size_t i = 0; i < n; ++i) sumSq += s_dspIn[i] * s_dspIn[i];
+      float rms = sqrtf(sumSq / (float)n);
+      float micPreamp = (g_cfg.monitorNoiseGate && rms < 0.0030f) ? 0.10f : 4.0f;
+      for (size_t i = 0; i < n; ++i) s_dspIn[i] *= micPreamp;
 
       dsp_filters_process(s_dspIn, s_dspWork, n);
       dsp_eq_process(s_dspWork, n, g_cfg.eqEnabled, g_cfg.preAtten6dB);
