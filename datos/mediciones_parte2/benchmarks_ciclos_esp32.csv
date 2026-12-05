@@ -1,0 +1,13 @@
+algoritmo,variante,unidad,valor_medido,speedup_vs_ref,error_reconstruccion
+FIR N=64 (68 taps),esp-dsp opt,ciclos/muestra,810.52,6.37,1.19e-07
+FIR N=64 (68 taps),ANSI C,ciclos/muestra,5164.53,1.00,1.19e-07
+IIR Biquad Butter2,esp-dsp opt,ciclos/muestra,111.20,1.15,0.00e+00
+IIR Biquad Butter2,ANSI C,ciclos/muestra,128.23,1.00,0.00e+00
+IMA ADPCM Encode,C puro 256B/505m,ciclos/muestra,356.84,,
+IMA ADPCM Decode,C puro 256B/505m,ciclos/muestra,251.47,,
+DWT Haar Fwd (J=5 N=1024),Lifting,ciclos/muestra,126.4,0.91,4.895e-15
+DWT Haar Inv (J=5 N=1024),Lifting,ciclos/muestra,230.8,,4.895e-15
+DWT Haar Fwd (J=5 N=1024),Convolucion,ciclos/muestra,115.3,1.00,4.895e-15
+DWT db2 Fwd (J=5 N=1024),Lifting,ciclos/muestra,353.7,0.97,1.075e-14
+DWT db2 Inv (J=5 N=1024),Lifting,ciclos/muestra,361.8,,1.075e-14
+DWT db2 Fwd (J=5 N=1024),Convolucion,ciclos/muestra,343.0,1.00,1.075e-14

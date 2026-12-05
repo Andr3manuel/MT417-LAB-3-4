@@ -1,0 +1,3 @@
+prueba,archivo_sd,duracion_ms,bytes_escritos,escrituras_512b,latencia_prom_ms,latencia_max_ms,overruns
+rec_silence 10s,/rec/SILENCE.wav,10159,446508,869,0.43,41.74,0
+sd_latency 60s,/rec/SD_LAT.wav,60140,2652204,5162,0.43,45.79,0
