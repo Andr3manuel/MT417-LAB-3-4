@@ -133,7 +133,13 @@ El procesamiento digital de señales de audio combina técnicas de codificación
 % Formulación polifásica [5,10], TDAC y condiciones de Princen-Bradley / Edler [17,22], mariposas de alias.
 
 \subsection{Cuantificación No Uniforme y Codificación de Huffman}
-% Ley de potencia 3/4, lazos interno/externo, entropía de Shannon y códigos de Huffman [23,24].
+La cuantificación de Layer III transforma los coeficientes espectrales en enteros que luego se representan mediante códigos de longitud variable. El cuantificador no uniforme usa una ley de potencia: si $x$ es el coeficiente normalizado y $i$ su índice cuantizado, el modelo ideal es
+\begin{equation}
+|i| \simeq |x|^{3/4},\qquad |x| \simeq |i|^{4/3}.
+\end{equation}
+En la implementación, la escala global se controla con \texttt{global\_gain}; el factor de escala de cada banda ajusta localmente la resolución. El lazo interno incrementa la ganancia global hasta que los índices caben en las tablas Huffman disponibles. El lazo externo modifica factores de escala y ganancia para reducir el ruido perceptualmente relevante sin exceder el presupuesto de bits.
+
+Para una tabla con símbolos de probabilidades empíricas $p_i$, la entropía es $H=-\sum_i p_i\log_2 p_i$. Si el código asignado al símbolo $i$ tiene longitud $\ell_i$, su longitud media es $\bar L=\sum_i p_i\ell_i$ y la redundancia respecto al límite entrópico es $\bar L-H$. En MPEG-1 Layer III, los pares de magnitudes mayores que uno se codifican en la región \textit{big values}; las cuádruplas finales de ceros y unos usan \textit{count1}. Las tablas 32 y 33 representan las cuádruplas con códigos distintos, por lo que el codificador puede escoger la secuencia de menor longitud para ese segmento. Estos principios y el formato de bitstream se contrastan con ISO/IEC 11172-3~\cite{iso11172_3}.
 
 \subsection{Filtros IIR en Punto Flotante y Ecualización Paramétrica}
 % Transformación bilineal, formas directas/transpuestas, biquads Bristow-Johnson [28].
@@ -167,10 +173,33 @@ El procesamiento digital de señales de audio combina técnicas de codificación
 % Princen-Bradley, ventanas asimétricas, inversión de subbandas impares, mariposas de alias y pre-eco.
 
 \subsection{Problema 4: Cuantificación No Uniforme, Lazos de Control y Huffman}
-% Offset -0.0946, búsqueda binaria vs lineal, NMR antes/después, redundancia Huffman, scfsi y reserva de bits.
+\subsubsection*{Cuantificador y control de tasa}
+El índice entero se obtiene a partir de la magnitud elevada a $3/4$, mientras que el decodificador aplica la potencia inversa $4/3$ y recupera la escala indicada por \texttt{global\_gain} y los factores de escala. El desplazamiento de cuantificación debe aplicarse de forma consistente en el encoder y deshacerse en la reconstrucción; su efecto se evalúa comparando el espectro cuantizado con el de entrada. El lazo interno comprueba que los valores y su codificación Huffman cumplen los límites de las tablas. El lazo externo compara el ruido por banda con el umbral perceptual y aumenta la cuantificación cuando aún existe margen de bits.
+
+\subsubsection*{Selección Huffman y redundancia (P4d)}
+Para cada grupo de símbolos se cuentan las ocurrencias y se estima $p_i=n_i/N$. Se reportan $H$, $\bar L$ y $\bar L-H$ por tabla: para pares, la longitud incluye los signos no nulos; para \textit{count1}, la estimación se realiza sobre cuádruplas. La tabla 33 se compara con la 32 usando el número total de bits producido por el mismo segmento; escoger la menor longitud no cambia los símbolos, solo su representación.
+
+\subsubsection*{SCFSI entre gránulos (P4e)}
+En MPEG-1 Layer III, los cuatro indicadores SCFSI permiten omitir los factores de escala de una región del segundo gránulo cuando coinciden con los del primero. Cada indicador corresponde a un grupo de bandas largas. El ahorro se obtiene restando los bits efectivamente serializados para el segundo gránulo del costo sin reutilización; el resultado depende de las coincidencias de la señal y no es un valor universal. El script \texttt{test\_scfsi.m} realiza esa medición con \texttt{musica\_densa.wav}.
+
+\subsubsection*{Reserva de bits (P4f)}
+El campo \texttt{main\_data\_begin} indica cuántos bytes del búfer de datos principales preceden al comienzo de la trama actual. Una implementación completa debe reservar espacio cuando un gránulo consume menos de su presupuesto, limitar el préstamo al tamaño normativo del búfer, concatenar los datos principales y apuntar al inicio correcto al decodificar. La rama conserva por ahora \texttt{main\_data\_begin=0}; por ello no se atribuye una ganancia de tasa ni se afirma que exista préstamo real de bits. La prueba de transitorios deberá repetirse después de integrar el búfer.
+
+\subsubsection*{Estado de evaluación}
+La prueba de Problema 4 calcula estadísticas empíricas Huffman y la prueba SCFSI cuenta los bits omitidos. No se consignan cifras aquí porque la ejecución de \texttt{main\_parte1} en MATLAB todavía debe confirmar los valores generados y las figuras. Esta verificación es necesaria antes de presentar resultados experimentales.
 
 \subsection{Problema 5: Formateo del Flujo de Bits y Decodificador}
-% Cabecera 32 bits, CRC-16, padding, decodificador, validación con FFmpeg e inyección de errores BER.
+\subsubsection*{Estructura de trama y protección (P5a)}
+Una trama Layer III contiene cabecera, campo de protección opcional, información lateral y datos principales. Con \texttt{protection\_bit=0}, los 16 bits de CRC se insertan tras la cabecera y permiten detectar alteraciones en los campos cubiertos por la norma; CRC no corrige errores. La información lateral debe serializar de forma coherente \texttt{scalefac\_compress}, los anchos \texttt{slen1/slen2}, el tipo de bloque, las regiones Huffman y los indicadores de cuantificación. En bloques cortos, el reordenamiento organiza las líneas MDCT por ventana antes de codificarlas y se invierte al decodificar.
+
+\subsubsection*{Decodificación y validación local (P5b--P5c)}
+El decodificador lee los campos laterales, determina el intervalo de bits \texttt{part2\_3\_length}, consume factores de escala y decodifica pares y cuádruplas hasta agotar ese intervalo. La reconstrucción espectral aplica la potencia $4/3$, escalas, bandas y síntesis híbrida. La comparación local debe alinear las muestras y calcular el error entre el espectro reconstruido por el codificador y la salida del decodificador; se debe reportar el máximo error absoluto y el error RMS, sin sustituirlos por una afirmación cualitativa.
+
+\subsubsection*{Errores en datos principales (P5d)}
+La prueba BER modifica únicamente bits del área \textit{main data}, manteniendo intactos la cabecera y la información lateral. Para cada tasa configurada se mide la tasa de bits invertidos sobre el número de bits elegibles y se compara la señal decodificada. Si existe reserva real, una corrupción puede afectar la trama que apunta a los bytes dañados y las posteriores que reutilizan esos bytes; con \texttt{main\_data\_begin=0}, esa propagación entre tramas no puede evaluarse.
+
+\subsubsection*{Limitaciones pendientes de conformidad}
+En esta rama el formateador todavía fija \texttt{main\_data\_begin=0} y no incorpora CRC; el decodificador tampoco completa el reordenamiento de bloques cortos. La prueba BER sí delimita la inversión al área de datos principales, pero no demuestra interoperabilidad MPEG-1 Layer III. La validación requerida es compilar y ejecutar las pruebas MATLAB y comprobar las tramas con \texttt{ffmpeg -v error -i datos/salida\_tono\_128k.mp3 -f null -}. Hasta contar con esa salida, no se reporta compatibilidad FFmpeg.
 
 \subsection{Problema 6: Evaluación del Códec (Tasa, Distorsión, Calidad y Complejidad)}
 % Tabla tasa-distorsión, SNR/segSNR/NMR, espectrogramas, prueba MUSHRA (y PEAQ si aplica), comparación con LAME/FFmpeg y perfilador.
@@ -235,7 +264,16 @@ El procesamiento digital de señales de audio combina técnicas de codificación
 \appendix
 
 \section{Código MATLAB de la Parte I}
-% Organizado por bloque usando \lstinputlisting[language=Matlab]{../parte1_mp3/...}
+Los módulos correspondientes a cuantificación, codificación Huffman, serialización y decodificación se incluyen directamente desde el repositorio para mantener el apéndice sincronizado con el código fuente.
+
+\lstinputlisting[language=Matlab,caption={Lazo de cuantificación y selección de parámetros.}]{../parte1_mp3/outer_loop.m}
+\lstinputlisting[language=Matlab,caption={Codificación de pares y cuádruplas Huffman.}]{../parte1_mp3/huffman_encode.m}
+\lstinputlisting[language=Matlab,caption={Empaquetado del flujo y factores de escala.}]{../parte1_mp3/format_frame.m}
+\lstinputlisting[language=Matlab,caption={Decodificación del flujo MPEG-1 Layer III.}]{../parte1_mp3/mp3_decode.m}
+\lstinputlisting[language=Matlab,caption={Decodificación de tablas Huffman.}]{../parte1_mp3/huffman_decode.m}
+\lstinputlisting[language=Matlab,caption={Prueba de Problema 4.}]{../parte1_mp3/test_problema4.m}
+\lstinputlisting[language=Matlab,caption={Prueba SCFSI con música densa.}]{../parte1_mp3/test_scfsi.m}
+\lstinputlisting[language=Matlab,caption={Prueba BER limitada a datos principales.}]{../parte1_mp3/test_problema5.m}
 
 \section{Firmware de la Parte II}
 % Módulos principales y configuración del proyecto usando \lstinputlisting[language=C++]{../parte2_firmware/...}
