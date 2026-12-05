@@ -38,6 +38,7 @@ while ptr+31<=total_bits
     % Side information mono (136 bits); this encoder currently uses no scfsi.
     side_start=header_start+32;
     side_bits=bits_all(side_start:side_start+135);
+    scfsi=side_bits(15:18);
     gr_info=struct(); s_ptr=19;
     for gr=1:2
         p23_b=side_bits(s_ptr:s_ptr+11); s_ptr=s_ptr+12;
@@ -73,16 +74,25 @@ while ptr+31<=total_bits
     % Local format: main_data immediately follows side info; no reservoir.
     m_ptr=side_start+136;
     frame_pcm=zeros(1152,1);
+    groups={1:6,7:11,12:16,17:21};
+    previous_scalefac=zeros(21,1);
     for gr=1:2
-        scalefac=zeros(cfg.num_sfb_long,1);
+        scalefac=zeros(21,1); send=true(21,1);
+        if gr==2
+            for k=1:4, if scfsi(k), send(groups{k})=false; end, end
+        end
         for sfb=1:21
-            if m_ptr+3<=total_bits
+            if send(sfb) && m_ptr+3<=total_bits
                 sf_bits=bits_all(m_ptr:m_ptr+3);
                 scalefac(sfb)=sum(sf_bits.*[8;4;2;1]);
                 m_ptr=m_ptr+4;
+            elseif ~send(sfb)
+                scalefac(sfb)=previous_scalefac(sfb);
             end
         end
-        part3_length=max(0,gr_info(gr).part2_3_length-84);
+        previous_scalefac=scalefac;
+        part2_length=4*sum(send);
+        part3_length=max(0,gr_info(gr).part2_3_length-part2_length);
         if m_ptr+part3_length-1<=total_bits && part3_length>0
             huff_bits_rem=bits_all(m_ptr:m_ptr+part3_length-1);
             [ix,~]=huffman_decode(huff_bits_rem,gr_info(gr),cfg);
