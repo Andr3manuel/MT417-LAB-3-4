@@ -25,13 +25,10 @@ Organizado estrictamente según la **Sección 2** de `MT417_Laboratorio_3-4_2026
 │   └── scripts_apoyo/                # Scripts MATLAB/Python de apoyo (exportación de coeficientes .h, ref. IMA ADPCM)
 ├── hardware/                         # [Sección 6 / Bonificación] Diseño físico y documentación de prototipo
 │   ├── README.md
-│   ├── ARQUITECTURA_PROTOTIPO.md     # Mapa de pines ESP32-S3, buses independientes y notas de montaje
-│   ├── MT417_Lista_Materiales_Laboratorio_3-4.xlsx / .csv
-│   ├── esquematico/                  # Proyecto KiCad y PDF vectorial (Apéndice C)
-│   ├── pcb/                          # Diseño PCB, capas PDF, vista 3D y archivos Gerber
-│   └── gabinete/                     # CAD / STL del gabinete con aislamiento acústico y accesos externos
+│   ├── esquematico/                  # Schematic_PDS-PCB_2026-12-03.pdf (Apéndice C)
+│   ├── pcb/                          # BOM_PDS-PCB_2026-12-03.csv y Gerbers (.zip)
+│   └── gabinete/                     # Ensamblaje SolidWorks (.SLDASM/.SLDPRT) y STL para impresión 3D
 ├── datos/                            # Señales de prueba (.wav), flujos (.mp3), figuras (.png) y mediciones
-│   ├── README.md
 │   ├── tono_puro.wav / musica_densa.wav / transitorio.wav
 │   ├── fig_problema1_*.png ... fig_problema6_*.png
 │   ├── pruebas_escucha/              # Resultados MUSHRA (≥ 5 oyentes) y PEAQ (si aplica)
@@ -60,7 +57,7 @@ main_parte1
 Esto verifica las tablas normativas ISO/IEC 11172-3, ejecuta los Problemas 1 a 6 y regenera las 15 figuras en `datos/`.
 
 ### Parte II — Firmware ESP32-S3
-Ver instrucciones detalladas de compilación, librerías (`Adafruit GFX`, `Adafruit ST7789`, `ESP32Encoder`, `esp-dsp`) y mapa de pines en [`parte2_firmware/README.md`](parte2_firmware/README.md) y [`hardware/ARQUITECTURA_PROTOTIPO.md`](hardware/ARQUITECTURA_PROTOTIPO.md).
+Ver instrucciones detalladas de compilación, librerías (`Adafruit GFX`, `Adafruit ST7789`, `ESP32Encoder`, `esp-dsp`, `libhelix-mp3`) y mapa de pines en [`parte2_firmware/README.md`](parte2_firmware/README.md) y [`hardware/README.md`](hardware/README.md).
 
 ### Informe LaTeX
 Ver instrucciones de compilación hacia `MT417_L34_GRUPO.pdf` en [`informe/README.md`](informe/README.md).
@@ -111,9 +108,9 @@ Ver instrucciones de compilación hacia `MT417_L34_GRUPO.pdf` en [`informe/READM
 - [ ] **Informe (`informe/main.tex`):** Redactar Sección 4 (**Problema 6**), Portada, Resumen (200–250 palabras), Introducción, Discusión integradora, Conclusiones, integrar las mediciones/planos de Parte II (provistos por Andre) en Secciones 5–6 y Apéndices B–F, y compilar `MT417_L34_GRUPO.pdf` ($\le 30$ páginas sin apéndices).
 
 ### Andre — Parte II Completa (Problemas 7 a 13), Hardware y Video
-- [ ] **Problemas 7–12 (`parte2_firmware/`):** Adquisición `INMP441` (`I²S0`), filtros `esp-dsp`, ecualizador de 3 bandas + potenciómetros `ADC1`, grabación `WAV` / `IMA ADPCM` + 5 s en RAM + `microSD`, reproductor `MP3`/`WAV`/`ADPCM` en tiempo real e integración FreeRTOS + prueba de resistencia 30 min.
-- [ ] **Problema 13 (Wavelets):** DWT/IDWT *lifting* (Haar y `db2`, $J=5$, $N=1024$), visualización por octava, *denoising* Donoho-Johnstone y compresor wavelet.
-- [ ] **Hardware, Mediciones y Video:** Ensamblaje PCB + gabinete (`hardware/`), registro de mediciones en `datos/mediciones_parte2/` (insumo para Secciones 5–6 del informe) y video de demostración (3–5 min sin cortes).
+- [x] **Problemas 7–12 (`parte2_firmware/`):** Adquisición `INMP441` (`I²S0`), filtros `esp-dsp`, ecualizador de 3 bandas + potenciómetros `ADC1`, grabación `WAV` / `IMA ADPCM` + 6 s en PSRAM + `microSD` (*hot-plug*), reproductor `MP3`/`WAV`/`ADPCM`/`.wvl` en tiempo real e integración FreeRTOS + prueba de resistencia 30 min.
+- [x] **Problema 13 (Wavelets):** DWT/IDWT *lifting* (Haar y `db2`, $J=5$, $N=1024$), visualización por octava, *denoising* Donoho-Johnstone y compresor wavelet.
+- [ ] **Hardware, Mediciones y Video:** Ensamblaje final (`hardware/` ya subido), registro de mediciones en `datos/mediciones_parte2/` (insumo para Secciones 5–6 del informe) y video de demostración (3–5 min sin cortes).
 
 ---
 

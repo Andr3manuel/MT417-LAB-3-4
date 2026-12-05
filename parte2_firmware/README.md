@@ -66,3 +66,13 @@ arduino-cli compile --fqbn "esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,USBMode=
 * `thd_capture [8bit]` / `tone <hz> [8bit]` — Tono de 1 kHz con captura acústica simultánea por `INMP441` (16-bit vs cuantización 8-bit simulada en ESP32-S3, Prob. 7c y 11e).
 * `wvl_denoise` / `wvl_comp [q]` — *Denoising* Donoho-Johnstone OLA y compresión `.wvl` sobre la grabación PSRAM (Prob. 13d/e).
 * `stress [min]` — Secuenciador automatizado multimodo de 30 min con telemetría CSV cada 30 s (Prob. 12d).
+
+---
+
+## 5. Scripts de Apoyo (`scripts_apoyo/`)
+
+| Archivo | Problema | Función |
+| :--- | :---: | :--- |
+| `export_filter_coeffs.m` | **Prob. 8d** | Diseña en MATLAB el FIR `N=64` (Hamming, `fc=4 kHz`) y biquad Butterworth y exporta `filter_coeffs.h`. |
+| `ima_adpcm_ref.py` / `.m` | **Prob. 10c** | Implementación de referencia bit-exacta IMA ADPCM (`nBlockAlign=256`, `505` muestras/bloque). |
+| `analyze_parte2.py` | **Prob. 7d, 8e, 9d, 11e** | Calcula PSD Welch ponderada A (`noise`), $\hat{H}(f)$ desde WAV estéreo (`tf`) y THD (`thd`). |
