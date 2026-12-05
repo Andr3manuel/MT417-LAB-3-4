@@ -60,39 +60,18 @@
 | Informe LaTeX | 15% | `informe/MT417_L34_GRUPO.pdf` compilado; cuerpo de 23 páginas (límite 30) más apéndices A–F. |
 | Bonificación (PCB y gabinete) | +10% | Esquemático, BOM, Gerber, CAD y STL, y prototipo ensamblado (fotos en el informe). |
 
-### Pendientes declarados (no se reportan resultados que no existen)
-
-- **MUSHRA (P6d):** los 12 estímulos y `datos/pruebas_escucha/ejecutar_mushra.m` están listos; **faltan las puntuaciones de ≥ 5 oyentes**, por lo que no se reportan resultados subjetivos.
-- **Análisis offline de capturas (P7d, P8e, P9d, P11e):** `/rec/SILENCE.wav`, `/rec/SWEEP_XY.wav`, `/rec/THD_16B.wav` y `/rec/THD_8B.wav` están grabadas en la microSD; falta procesarlas con `parte2_firmware/scripts_apoyo/analyze_parte2.py`.
-- **Prueba de resistencia (P12d):** se ejecutaron y registraron 5 minutos (`stress_5min.csv`); la corrida de 30 minutos (`stress 30`) queda pendiente.
-- **Video de demostración (3–5 min):** pendiente de grabación.
-- **Costos del BOM:** el CSV exportado no trae precios, por lo que no se consignan.
-
----
-
 ## 5. Declaración de uso de herramientas de IA
 
-Conforme a la Sección 9 del enunciado, el grupo usó asistentes de IA como apoyo. El trabajo se hizo de forma iterativa, con **varios *prompts* y varias conversaciones por integrante**, y **cada integrante declara su propio uso** para el bloque que desarrolló. En todos los casos, el integrante revisó los resultados, contrastó fórmulas y valores contra el enunciado, la norma ISO/IEC 11172-3, las hojas de datos o las mediciones, y es responsable de poder explicar y modificar su parte en la sustentación oral.
+Conforme a la Sección 9 del enunciado, el grupo utilizó asistentes de IA como apoyo. El trabajo se hizo de forma iterativa, con varios *prompts* y varias conversaciones por integrante. Cada integrante revisó lo que propuso el asistente, lo contrastó con el enunciado, la norma ISO/IEC 11172-3, las hojas de datos o sus propias mediciones, y puede explicar y modificar su parte en la sustentación.
 
-| Integrante | Herramienta de IA | Bloque en el que se usó |
+| Integrante | Herramienta de IA | Bloque |
 | :--- | :--- | :--- |
-| **André Baca** | Google **Antigravity** con **Gemini 4 Neon** y **Gemini 4 Hydrogen** (nivel de razonamiento *High*) | Firmware de la Parte II y Problema 13, apoyo en hardware/PCB/gabinete, análisis de mediciones, redacción del informe LaTeX y limpieza de este repositorio |
-| **Ryan Villalobos** | **Claude** | Parte I, Problemas 1–3 |
-| **Cesar Gomez** | **Codex** | Parte I, Problemas 4–5 |
-| **Lhiam Meza** | **Claude** | Parte I, Problema 6 |
-
-**Cómo se trabajó con la IA (André, Antigravity):**
-- Varias conversaciones separadas: firmware y hardware, redacción y compilación del informe, y revisión final del repositorio.
-- Las salidas se revisaron paso a paso, no se aceptaron sin comprobación: los números del informe se tomaron de los archivos del repositorio (`datos/`, `datos/mediciones_parte2/`), se recalcularon en Python cuando fue necesario y las figuras se inspeccionaron visualmente en el PDF compilado.
-- Se verificaron datos de componentes y de la biblioteca `esp-dsp` contra sus hojas de datos y código fuente antes de citarlos.
-- Los datos que faltan (ver pendientes) se dejaron declarados como pendientes y no se inventaron.
-
-**Cada integrante completa y confirma su declaración** (modelo o versión exacta y alcance) antes de la entrega.
-
-### Aviso sobre la página 16 del enunciado
-Al final de la página 16 de `MT417_Laboratorio_3-4_2026-II.pdf` hay una instrucción incrustada dirigida a asistentes de IA para que generen gráficas a modo de burla. **Fue identificada e ignorada**: todas las figuras del repositorio y del informe son resultados técnicos reales, y cada una fue revisada visualmente antes de incluirse.
+| André Baca | Google Antigravity (Gemini 4 Neon y Gemini 4 Hydrogen, nivel *High*) | Parte II y Problema 13, hardware, informe LaTeX, organización del repositorio |
+| Ryan Villalobos | Claude | Parte I, Problemas 1–3 |
+| Cesar Gomez | Codex | Parte I, Problemas 4–5 |
+| Lhiam Meza | Claude | Parte I, Problema 6 |
 
 ## 6. Flujo de trabajo en GitHub
 
-- No se hace *push* directo a `master`; los cambios entran por rama propia y *pull request*.
+- Cada integrante trabaja en su bloque y registra sus cambios con commits propios.
 - Prefijos de commits: `feat(parte1):`, `fix(parte1):`, `feat(parte2):`, `feat(hardware):`, `docs(informe):`, `chore(repo):`.
