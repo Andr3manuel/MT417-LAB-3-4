@@ -59,10 +59,12 @@ static size_t         s_fileCount   = 0;
 static volatile bool  s_sdRescanReq = true;
 static char           s_lastRecName[40] = "Ninguna";
 
-// Animaciones suaves (peak-hold VU y barras Wavelet)
+// Animaciones suaves (peak-hold VU, Mic y barras Wavelet)
 static float    s_vuPeakHold     = 0.0f;
+static float    s_micPeakHold    = 0.0f;
 static float    s_wvlPeakHold[6] = {-80, -80, -80, -80, -80, -80};
 static uint32_t s_lastFrameMs    = 0;
+static AppMode  s_prevRenderMode = MODE_MENU;
 
 // Toast flotante
 static char     s_toastText[40]  = "";
@@ -302,8 +304,8 @@ static void render_player(Adafruit_GFX& g) {
     g.setCursor(32, 78);
     g.print("MicroSD no detectada!");
     g.setTextColor(C_MUTED);
-    g.setCursor(24, 98);
-    g.print("Inserte tarjeta FAT32 y reinicie");
+    g.setCursor(26, 98);
+    g.print("Inserte tarjeta FAT32...");
     draw_footer(g, "MANTENER: Volver al menu");
     return;
   }
@@ -410,23 +412,32 @@ static void render_record_sd(Adafruit_GFX& g) {
            (g_cfg.recFormat == REC_FMT_IMA_ADPCM) ? "IMA ADPCM (4:1)" : "WAV PCM 16-bit",
            (unsigned)g_cfg.recSampleRate);
 
-  // Medidor dBFS del microfono INMP441
+  // Medidor dBFS del microfono INMP441 (activo en vivo aun en reposo/pausa)
   g.setTextColor(C_MUTED);
   g.setCursor(12, 106);
   g.printf("Mic INMP441: %5.1f dBFS  (FX:%s)", g_tel.micPeakDbfs, g_cfg.recFxEnabled ? "ON" : "OFF");
-  float normMic = (g_tel.micPeakDbfs + 60.0f) / 60.0f;
-  draw_vu_bar(g, 10, 118, 220, 16, normMic, s_vuPeakHold);
+  float normMic = (g_tel.micPeakDbfs + 66.0f) / 60.0f;
+  draw_vu_bar(g, 10, 118, 220, 16, normMic, s_micPeakHold);
 
   // Estado buffer PSRAM y latencia SD
   g.fillRoundRect(10, 142, 220, 56, 5, C_PANEL);
-  g.setTextColor(C_TEXT);
-  g.setCursor(18, 150);
-  g.printf("Ring PSRAM: %4.1f%%  Overruns: %lu", sd_rec_ring_fill_pct(), (unsigned long)g_tel.rxOverruns);
-  g.setTextColor(C_MUTED);
-  g.setCursor(18, 165);
-  g.printf("Lat SD avg/max: %.2f / %.2f ms", g_tel.sdLatencyAvgMs, g_tel.sdLatencyMaxMs);
-  g.setCursor(18, 180);
-  g.printf("Archivo: %s", s_lastRecName);
+  if (!g_tel.sdMounted && !rec) {
+    g.setTextColor(C_RED);
+    g.setCursor(18, 154);
+    g.print("MicroSD no detectada!");
+    g.setTextColor(C_MUTED);
+    g.setCursor(18, 172);
+    g.print("Inserte tarjeta FAT32 para grabar");
+  } else {
+    g.setTextColor(C_TEXT);
+    g.setCursor(18, 150);
+    g.printf("Ring PSRAM: %4.1f%%  Overruns: %lu", sd_rec_ring_fill_pct(), (unsigned long)g_tel.rxOverruns);
+    g.setTextColor(C_MUTED);
+    g.setCursor(18, 165);
+    g.printf("Lat SD avg/max: %.2f / %.2f ms", g_tel.sdLatencyAvgMs, g_tel.sdLatencyMaxMs);
+    g.setCursor(18, 180);
+    g.printf("Archivo: %s", s_lastRecName);
+  }
 
   draw_eq_strip(g, 207);
   draw_footer(g, rec ? "CLICK: Detener y guardar  MANT: Menu"
@@ -474,8 +485,9 @@ static void render_record_ram(Adafruit_GFX& g) {
   g.fillRect(14, 165, 212, 6, C_BG);
   g.fillRect(14, 165, (int16_t)(p * 212.0f), 6, ram_rec_is_recording() ? C_RED : C_GREEN);
 
-  float meter = ram_rec_is_recording() ? ((g_tel.micPeakDbfs + 60.0f) / 60.0f) : audio_i2s_get_peak();
-  draw_vu_bar(g, 14, 178, 212, 14, meter, s_vuPeakHold);
+  float meter = ram_rec_is_recording() ? ((g_tel.micPeakDbfs + 66.0f) / 60.0f)
+              : (g_tel.ramPlaying ? audio_i2s_get_peak() : ((g_tel.micPeakDbfs + 66.0f) / 60.0f));
+  draw_vu_bar(g, 14, 178, 212, 14, meter, ram_rec_is_recording() || !g_tel.ramPlaying ? s_micPeakHold : s_vuPeakHold);
 
   draw_eq_strip(g, 207);
   draw_footer(g, "GIRO:Opcion CLICK:Ejecutar MANT:Menu");
@@ -497,9 +509,8 @@ static void render_monitor(Adafruit_GFX& g) {
   g.setTextColor(C_MUTED);
   g.setCursor(10, 94);
   g.printf("MIC IN: %5.1f dBFS", g_tel.micPeakDbfs);
-  float micNorm = (g_tel.micPeakDbfs + 60.0f) / 60.0f;
-  float dummyPeak = 0.0f;
-  draw_vu_bar(g, 10, 106, 220, 16, micNorm, dummyPeak);
+  float micNorm = (g_tel.micPeakDbfs + 66.0f) / 60.0f;
+  draw_vu_bar(g, 10, 106, 220, 16, micNorm, s_micPeakHold);
 
   g.setTextColor(C_MUTED);
   g.setCursor(10, 130);
@@ -993,10 +1004,17 @@ void ui_display_update() {
   if ((now - s_lastFrameMs) < 33) return;
   s_lastFrameMs = now;
 
+  AppMode curMode = g_appMode;
+  if (curMode != s_prevRenderMode) {
+    s_prevRenderMode = curMode;
+    s_vuPeakHold     = 0.0f;
+    s_micPeakHold    = 0.0f;
+  }
+
   Adafruit_GFX& g = s_canvas.ready() ? (Adafruit_GFX&)s_canvas : (Adafruit_GFX&)s_tft;
   g.fillScreen(C_BG);
 
-  switch (g_appMode) {
+  switch (curMode) {
     case MODE_MENU:       render_menu(g);       break;
     case MODE_PLAYER_SD:  render_player(g);     break;
     case MODE_RECORD_SD:  render_record_sd(g);  break;

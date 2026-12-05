@@ -107,11 +107,17 @@ void app_dsp_hold_end() {
 
 bool app_apply_sample_rate(uint32_t newFs, bool reconfigMic) {
   if (newFs < 8000 || newFs > 48000) return false;
+  bool needTx = (newFs != audio_i2s_get_sample_rate());
+  bool needRx = (reconfigMic && s_i2sRxOk && newFs != audio_mic_get_sample_rate());
+  if (!needTx && !needRx && newFs == g_tel.activeFs) {
+    return true;
+  }
+
   bool hold = (s_hTaskDsp != nullptr && xTaskGetCurrentTaskHandle() != s_hTaskDsp);
   if (hold) app_dsp_hold_begin();
 
-  bool okTx = audio_i2s_set_sample_rate(newFs);
-  bool okRx = (reconfigMic && s_i2sRxOk) ? audio_mic_set_sample_rate(newFs) : true;
+  bool okTx = needTx ? audio_i2s_set_sample_rate(newFs) : true;
+  bool okRx = needRx ? audio_mic_set_sample_rate(newFs) : true;
   dsp_filters_set_rate(newFs);
   dsp_eq_set_rate(newFs);
   dsp_eq_reset_state();
@@ -142,8 +148,17 @@ void app_enter_mode(AppMode newMode) {
     audio_synth_stop();
   }
 
-  app_dsp_hold_begin();
-  if (s_micStreamBuf) xStreamBufferReset(s_micStreamBuf);
+  // Solo pausar Core 1 si hace falta reiniciar flujo RX o cambiar tasa de muestreo
+  bool needsStreamReset = (newMode == MODE_MONITOR || newMode == MODE_RECORD_SD || newMode == MODE_RECORD_RAM);
+  bool needsRateChange  = (newMode == MODE_MONITOR || newMode == MODE_RECORD_SD || newMode == MODE_RECORD_RAM ||
+                           newMode == MODE_WAVELET || newMode == MODE_TEST_TONE) &&
+                          (g_tel.activeFs != g_cfg.recSampleRate);
+
+  if (needsStreamReset || needsRateChange) {
+    app_dsp_hold_begin();
+    if (needsStreamReset && s_micStreamBuf) xStreamBufferReset(s_micStreamBuf);
+  }
+
   dsp_filters_reset_state();
   dsp_eq_reset_state();
   audio_i2s_arm_fade_in();
@@ -169,7 +184,9 @@ void app_enter_mode(AppMode newMode) {
   }
 
   g_appMode = newMode;
-  app_dsp_hold_end();
+  if (needsStreamReset || needsRateChange) {
+    app_dsp_hold_end();
+  }
 }
 
 bool app_start_sd_record(char* outPath, size_t outPathLen, const char* fixedPath) {
@@ -442,11 +459,15 @@ static void task_i2s_rx(void* pvParameters) {
   static float rxBlock[AUDIO_BLOCK_FRAMES];
 
   for (;;) {
-    bool needMic = s_i2sRxOk && (
-        g_appMode == MODE_MONITOR ||
-        (g_appMode == MODE_RECORD_SD && sd_rec_is_active()) ||
-        (g_appMode == MODE_RECORD_RAM && ram_rec_is_recording()) ||
-        s_thdCapturing);
+    AppMode mode = g_appMode;
+    bool streamMic = (mode == MODE_MONITOR) ||
+                     (mode == MODE_RECORD_SD && sd_rec_is_active()) ||
+                     (mode == MODE_RECORD_RAM && ram_rec_is_recording());
+    // Mantener lectura I2S0 viva tambien en reposo dentro de Grabar SD/RAM para vumetro en vivo
+    bool needMic = s_i2sRxOk && (streamMic ||
+                                 mode == MODE_RECORD_SD ||
+                                 mode == MODE_RECORD_RAM ||
+                                 s_thdCapturing);
 
     if (!needMic || s_dspHoldReq) {
       s_rxHeld = true;
@@ -479,6 +500,11 @@ static void task_i2s_rx(void* pvParameters) {
       continue;
     }
 
+    if (!streamMic) {
+      // Solo monitoreo visual de g_tel.micPeakDbfs; no llenar buffer inter-nucleo
+      continue;
+    }
+
     size_t bytes = got * sizeof(float);
     size_t sent = xStreamBufferSend(s_micStreamBuf, rxBlock, bytes, pdMS_TO_TICKS(10));
     if (sent < bytes) {
@@ -489,6 +515,7 @@ static void task_i2s_rx(void* pvParameters) {
 
 static void task_sd_io(void* pvParameters) {
   (void)pvParameters;
+  uint32_t lastHotplugMs = 0;
   for (;;) {
     if (sd_rec_is_active()) {
       sd_rec_service_io();
@@ -497,7 +524,12 @@ static void task_sd_io(void* pvParameters) {
       audio_player_service_sd_read();
       vTaskDelay(pdMS_TO_TICKS(3));
     } else {
-      vTaskDelay(pdMS_TO_TICKS(20));
+      uint32_t now = millis();
+      if ((now - lastHotplugMs) >= 1000) {
+        lastHotplugMs = now;
+        sd_storage_poll_hotplug();
+      }
+      vTaskDelay(pdMS_TO_TICKS(25));
     }
   }
 }

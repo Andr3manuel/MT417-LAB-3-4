@@ -33,6 +33,7 @@ struct SdLatencyStats {
 
 bool   sd_storage_init();
 bool   sd_storage_is_mounted();
+void   sd_storage_poll_hotplug();
 void   sd_storage_lock();
 void   sd_storage_unlock();
 size_t sd_storage_scan_files(MediaFileEntry* outList, size_t maxFiles);

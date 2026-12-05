@@ -4,11 +4,13 @@
 #include <SD.h>
 #include <SPI.h>
 #include <atomic>
+#include <driver/gpio.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <stdio.h>
 #include <string.h>
+#include "ui_display.h"
 
 static SPIClass          s_spiSd(HSPI);
 static SemaphoreHandle_t s_sdMutex    = nullptr;
@@ -106,6 +108,63 @@ void sd_storage_unlock() {
   if (s_sdMutex) xSemaphoreGiveRecursive(s_sdMutex);
 }
 
+// Sonda SPI ultra-rapida (< 2.5 ms sin tarjeta) para detectar insercion fisica via CMD0
+static bool sd_fast_probe_cmd0() {
+  gpio_pullup_en((gpio_num_t)PIN_SD_MISO);
+  s_spiSd.beginTransaction(SPISettings(400000, MSBFIRST, SPI_MODE0));
+  digitalWrite(PIN_SD_CS, HIGH);
+  for (int i = 0; i < 10; ++i) {
+    s_spiSd.transfer(0xFF);
+  }
+
+  bool found = false;
+  for (int attempt = 0; attempt < 2 && !found; ++attempt) {
+    digitalWrite(PIN_SD_CS, LOW);
+    s_spiSd.transfer(0xFF);
+    static const uint8_t cmd0[6] = {0x40, 0x00, 0x00, 0x00, 0x00, 0x95};
+    for (int i = 0; i < 6; ++i) s_spiSd.transfer(cmd0[i]);
+    for (int i = 0; i < 10; ++i) {
+      uint8_t r = s_spiSd.transfer(0xFF);
+      if ((r & 0x80u) == 0) {
+        if (r == 0x01u) found = true;
+        break;
+      }
+    }
+    digitalWrite(PIN_SD_CS, HIGH);
+    s_spiSd.transfer(0xFF);
+    if (!found && attempt == 0) delay(2);
+  }
+
+  s_spiSd.endTransaction();
+  return found;
+}
+
+// Sonda no destructiva (< 0.1 ms) para verificar que la tarjeta montada sigue presente
+static bool sd_fast_check_alive() {
+  gpio_pullup_en((gpio_num_t)PIN_SD_MISO);
+  s_spiSd.beginTransaction(SPISettings(4000000, MSBFIRST, SPI_MODE0));
+  digitalWrite(PIN_SD_CS, LOW);
+  s_spiSd.transfer(0xFF);
+  // CMD58 (READ_OCR) con CRC7 exacto (0xFD): si la tarjeta sigue montada responde R1=0x00 + 4B OCR
+  static const uint8_t cmd58[6] = {0x7A, 0x00, 0x00, 0x00, 0x00, 0xFD};
+  for (int i = 0; i < 6; ++i) s_spiSd.transfer(cmd58[i]);
+
+  uint8_t r1 = 0xFF;
+  for (int i = 0; i < 8; ++i) {
+    r1 = s_spiSd.transfer(0xFF);
+    if ((r1 & 0x80u) == 0) break;
+  }
+  uint8_t ocr[4] = {0, 0, 0, 0};
+  if (r1 == 0x00u) {
+    for (int i = 0; i < 4; ++i) ocr[i] = s_spiSd.transfer(0xFF);
+  }
+  digitalWrite(PIN_SD_CS, HIGH);
+  s_spiSd.transfer(0xFF);
+  s_spiSd.endTransaction();
+
+  return (r1 == 0x00u) && ((ocr[1] != 0) || (ocr[2] != 0));
+}
+
 bool sd_storage_init() {
   if (!s_sdMutex) {
     s_sdMutex = xSemaphoreCreateRecursiveMutex();
@@ -127,10 +186,15 @@ bool sd_storage_init() {
   }
 
   sd_storage_lock();
+  pinMode(PIN_SD_CS, OUTPUT);
+  digitalWrite(PIN_SD_CS, HIGH);
   s_spiSd.begin(PIN_SD_SCK, PIN_SD_MISO, PIN_SD_MOSI, PIN_SD_CS);
-  bool ok = SD.begin(PIN_SD_CS, s_spiSd, SD_SPI_HZ);
-  if (ok) {
-    if (!SD.exists("/rec")) {
+  gpio_pullup_en((gpio_num_t)PIN_SD_MISO);
+
+  bool ok = false;
+  if (sd_fast_probe_cmd0()) {
+    ok = SD.begin(PIN_SD_CS, s_spiSd, SD_SPI_HZ);
+    if (ok && !SD.exists("/rec")) {
       SD.mkdir("/rec");
     }
   }
@@ -138,6 +202,42 @@ bool sd_storage_init() {
   g_tel.sdMounted = ok;
   sd_storage_unlock();
   return ok;
+}
+
+void sd_storage_poll_hotplug() {
+  if (!s_sdMutex || s_recActive) return;
+  if (xSemaphoreTakeRecursive(s_sdMutex, 0) != pdTRUE) return;
+
+  if (s_sdMounted) {
+    // Reintentar una vez tras 3 ms ante cualquier glitch transitorio antes de desmontar
+    bool alive = sd_fast_check_alive();
+    if (!alive) {
+      delay(3);
+      alive = sd_fast_check_alive();
+    }
+    if (!alive) {
+      SD.end();
+      s_sdMounted     = false;
+      g_tel.sdMounted = false;
+      ui_display_notify_sd_changed();
+      Serial.println("[SD] Tarjeta retirada (hot-unplug)");
+    }
+  } else {
+    if (sd_fast_probe_cmd0()) {
+      bool ok = SD.begin(PIN_SD_CS, s_spiSd, SD_SPI_HZ);
+      if (ok) {
+        if (!SD.exists("/rec")) SD.mkdir("/rec");
+        s_sdMounted     = true;
+        g_tel.sdMounted = true;
+        ui_display_notify_sd_changed();
+        Serial.println("[SD] Tarjeta detectada y montada en vivo (hot-plug)");
+      } else {
+        SD.end();
+      }
+    }
+  }
+
+  xSemaphoreGiveRecursive(s_sdMutex);
 }
 
 bool sd_storage_is_mounted() {
@@ -193,6 +293,17 @@ size_t sd_storage_scan_files(MediaFileEntry* outList, size_t maxFiles) {
   if (!s_sdMounted || !outList || maxFiles == 0) return 0;
   size_t count = 0;
   sd_storage_lock();
+  File root = SD.open("/");
+  if (!root || !root.isDirectory()) {
+    if (root) root.close();
+    // La tarjeta fue extraida antes del siguiente ciclo de hot-plug
+    SD.end();
+    s_sdMounted     = false;
+    g_tel.sdMounted = false;
+    sd_storage_unlock();
+    return 0;
+  }
+  root.close();
   scan_dir("/", outList, maxFiles, count);
   scan_dir("/rec", outList, maxFiles, count);
   sd_storage_unlock();

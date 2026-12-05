@@ -140,6 +140,9 @@ bool audio_player_init() {
 }
 
 void audio_player_close() {
+  if (!s_active && s_fmt == PFMT_NONE && !s_playFile) {
+    return;
+  }
   s_closing = true;
   s_active  = false;
   s_paused  = false;
