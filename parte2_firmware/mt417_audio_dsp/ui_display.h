@@ -1,14 +1,14 @@
 #pragma once
 #include <Arduino.h>
+#include <stdint.h>
 
-/**
- * Inicializa la pantalla TFT ST7789 (SPI2 / FSPI), la luz de fondo
- * y el encoder rotativo (GPIO + PCNT).
- */
+// =============================================================================
+// MT417 - Laboratorio 3-4 (Problema 12a): Interfaz Grafica ST7789 + Encoder
+// Renderizado completo en sprite PSRAM (PsramCanvas16) sin parpadeo a 30+ FPS,
+// navegacion de 7 modos por encoder rotativo y curva EQ en vivo con S1/S2/S3.
+// =============================================================================
+
 void ui_display_init();
-
-/**
- * Procesa entradas del encoder, pulsador y actualiza la pantalla ST7789.
- * Llamar periodicamente desde la tarea UI (ej. cada 20 ms).
- */
 void ui_display_update();
+void ui_display_toast(const char* msg, uint32_t durationMs = 1600);
+void ui_display_notify_sd_changed();
