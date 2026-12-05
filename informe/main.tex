@@ -1,15 +1,15 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[10pt,a4paper]{article}
 
 % ==============================================================================
 % MT417 - Laboratorio 3-4: Procesamiento Digital de Señales (2026-II)
-% Plantilla LaTeX conforme a la Sección 7 de la guía del curso
+% Informe Final Integrado conforme a la Sección 7 de la guía del curso
 % Compilar como: MT417_L34_GRUPO.pdf
 % ==============================================================================
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[spanish,es-tabla]{babel}
-\usepackage[margin=2.3cm]{geometry}
+\usepackage[spanish,es-tabla,es-noquoting]{babel}
+\usepackage[margin=2.0cm]{geometry}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
 \usepackage{subcaption}
@@ -20,8 +20,14 @@
 \usepackage{siunitx}
 \usepackage{xcolor}
 \usepackage{listings}
+\usepackage{listingsutf8}
 \usepackage{pdfpages}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{babel,arrows.meta,positioning,shapes.geometric}
 \usepackage{hyperref}
+\usepackage[htt]{hyphenat}
 \usepackage{fancyhdr}
 
 % Rutas de figuras (incluye figuras regeneradas por main_parte1.m en /datos)
@@ -36,18 +42,23 @@
 
 % Estilo de código para Apéndices A (MATLAB) y B (C/C++ ESP32)
 \lstset{
-    basicstyle=\ttfamily\footnotesize,
+    inputencoding=utf8,
+    basicstyle=\ttfamily\scriptsize,
     numbers=left,
     numberstyle=\tiny\color{gray},
     stepnumber=1,
-    numbersep=6pt,
+    numbersep=5pt,
     frame=single,
     breaklines=true,
     captionpos=b,
     tabsize=4,
     keywordstyle=\color{blue!70!black}\bfseries,
     commentstyle=\color{green!45!black}\itshape,
-    stringstyle=\color{red!60!black}
+    stringstyle=\color{red!60!black},
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {—}{{---}}1 {–}{{--}}1
 }
 
 % Encabezado y pie de página
@@ -56,6 +67,8 @@
 \lhead{MT417 -- Laboratorio 3-4: Procesamiento Digital de Señales}
 \rhead{UNI -- FIM (2026-II)}
 \cfoot{\thepage}
+\setlength{\parskip}{3pt}
+\sloppy
 
 \begin{document}
 
@@ -64,38 +77,38 @@
 % ==============================================================================
 \begin{titlepage}
     \centering
-    {\Large \textbf{UNIVERSIDAD NACIONAL DE INGENIERÍA}}\\[0.2cm]
+    {\Large \textbf{UNIVERSIDAD NACIONAL DE INGENIERÍA}}\\[0.15cm]
     {\large Facultad de Ingeniería Mecánica -- Ingeniería Mecatrónica}\\
-    {\normalsize Departamento de Ingeniería Aplicada -- Ciclo Académico 2026-II}\\[2.2cm]
+    {\normalsize Departamento de Ingeniería Aplicada -- Ciclo Académico 2026-II}\\[1.6cm]
 
-    \rule{\linewidth}{0.6mm}\\[0.5cm]
-    {\LARGE \textbf{MT417 -- Laboratorio 3-4 de Procesamiento Digital de Señales}}\\[0.35cm]
-    {\Large Codificación del MP3 y Sistema Embebido de Grabación,\\Ecualización y Reproducción de Audio}\\[0.35cm]
-    \rule{\linewidth}{0.6mm}\\[2.0cm]
+    \rule{\linewidth}{0.6mm}\\[0.45cm]
+    {\LARGE \textbf{MT417 -- Laboratorio 3-4 de Procesamiento Digital de Señales}}\\[0.3cm]
+    {\Large Codificación del MP3 y Sistema Embebido de Grabación,\\Ecualización y Reproducción de Audio}\\[0.3cm]
+    \rule{\linewidth}{0.6mm}\\[1.4cm]
 
     \begin{flushleft}
-        \textbf{Grupo:} \texttt{GRUPO X} \textit{(completar)}\\[0.3cm]
-        \textbf{Integrantes:}
+        \textbf{Integrantes y Distribución en el Repositorio:}
         \begin{itemize}
-            \item Integrante 1 -- Código UNI
-            \item Integrante 2 -- Código UNI
-            \item Integrante 3 -- Código UNI
+            \item \textbf{André Emanuel Baca Taipe} (20231024G, \texttt{Andr3manuel}) -- \textit{Parte II completa Prob. 7--13, diseño PCB, gabinete CAD/3D y mediciones en hardware}
+            \item \textbf{Ryan Sebastian Villalobos Cardenas} (20232562B, \texttt{RyanSVC18}) -- \textit{Parte I: Problemas 1, 2 y 3}
+            \item \textbf{Cesar Gomez Rojas} (20234522H, \texttt{GrMax2004}) -- \textit{Parte I: Problemas 4 y 5}
+            \item \textbf{Lhiam Meza Gómez} (20231073H, \texttt{Lhiam1}) -- \textit{Parte I: Problema 6 e integración del informe}
         \end{itemize}
-        \vspace{0.6cm}
+        \vspace{0.45cm}
         \textbf{Docente:} Guillermo Joo\\
-        \textbf{Asistente:} Ronald Portocarrero\\[0.4cm]
-        \textbf{Repositorio Git:} \url{https://github.com/<usuario>/<repositorio>}
+        \textbf{Asistente:} Ronald Portocarrero\\[0.35cm]
+        \textbf{Repositorio Git:} \url{https://github.com/Andr3manuel/MT417-LAB-3-4}
     \end{flushleft}
 
     \vfill
-    {\normalsize Lima, Perú -- 2026}
+    {\normalsize Lima, Perú -- Diciembre de 2026}
 \end{titlepage}
 
 % ==============================================================================
 % 1. RESUMEN (200 a 250 palabras, con resultados cuantitativos principales)
 % ==============================================================================
 \begin{abstract}
-\textit{[Redactar un resumen de 200 a 250 palabras que sintetice la implementación del códec MPEG-1 Layer III en MATLAB (Parte I), el sistema embebido de grabación, filtrado, ecualización y reproducción en ESP32-S3 (Parte II) y el módulo de transformada wavelet discreta (Problema 13), incluyendo los resultados cuantitativos clave: SNR, segSNR, NMR, razones de compresión, latencia de monitoreo, uso de CPU/memoria y tasa-distorsión comparada.]}
+Se presenta el diseño, implementación y validación experimental de un códec MPEG-1 Layer III completo en MATLAB (Parte I) y de un sistema autónomo de procesamiento digital de audio sobre ESP32-S3 N16R8 en tiempo real (Parte II e investigación wavelet). En la Parte I, el banco polifásico de 32 subbandas redujo el costo a 80 multiplicaciones por muestra (factor $6{,}40\times$) con atenuación de rechazo de $96{,}39\text{ dB}$ y SNR análisis--síntesis de $96{,}13\text{ dB}$. El Modelo Psicoacústico II, la MDCT híbrida con conmutación adaptativa y el reservorio de bits mitigaron el pre-eco en $4{,}14\text{ dB}$ a $64\text{ kbit/s}$, alcanzando razones de compresión de $11{,}11{:}1$ a $3{,}70{:}1$ entre $64$ y $192\text{ kbit/s}$, SNR compensada de $53{,}97$ a $77{,}11\text{ dB}$ y NMR perceptual negativa en música densa ($-3{,}09$ a $-7{,}26\text{ dB}$), con factor de tiempo real decodificador de $0{,}27\times$. En la Parte II se integró adquisición $\text{I}^2\text{S}$ con INMP441 ($f_s=22{,}05\text{ kHz}$), amplificación clase D MAX98357A en PCB propia y gabinete impreso en 3D. Los filtros \texttt{esp-dsp} aceleraron el FIR ($N=64$) en $6{,}37\times$, el ecualizador de tres bandas operó sin clics mediante doble banco atómico, la grabación IMA ADPCM alcanzó $3{,}945{:}1$ ($356{,}84$ ciclos/muestra) con latencia microSD máxima de $45{,}79\text{ ms}$ y el reproductor MP3 consumió $23{,}9\text{--}29{,}7\%$ de CPU sin subdesbordamientos en 5 minutos de estrés multimodo. Finalmente, la DWT \textit{lifting} \texttt{db2} ($J=5, N=1024$) logró reconstrucción casi exacta ($\text{MSE}=1{,}075\times10^{-14}$) y compresión de $2{,}1$ a $9{,}1\text{ kbit/s}$ (hasta $168{,}11{:}1$).
 \end{abstract}
 
 \tableofcontents
@@ -107,120 +120,673 @@
 % 2. INTRODUCCIÓN
 % ==============================================================================
 \section{Introducción}
-% Contexto de la codificación de audio y del procesamiento embebido, objetivos y contribuciones del trabajo.
-El procesamiento digital de señales de audio combina técnicas de codificación perceptual para reducir la tasa binaria sin degradación audible \cite{iso11172_3,brandenburg1994iso} con arquitecturas embebidas capaces de ejecutar filtrado, ecualización, compresión y decodificación en tiempo real.
+
+La codificación perceptual de audio y el procesamiento digital en sistemas embebidos constituyen pilares complementarios de la ingeniería de audio contemporánea. Mientras que la compresión perceptual explota las limitaciones psicoacústicas del sistema auditivo humano para reducir drásticamente la tasa binaria sin degradación audible \cite{iso11172_3,brandenburg1994iso}, los procesadores embebidos de doble núcleo con unidades vectoriales de punto flotante permiten ejecutar adquisición, filtrado, ecualización, compresión en forma de onda, decodificación MP3 y análisis multirresolución en tiempo real con presupuesto acotado de memoria y latencia.
 
 \subsection{Objetivos}
 \begin{itemize}
-    \item Implementar y validar un codificador y decodificador MPEG-1 Layer III completo en MATLAB desde sus fundamentos matemáticos.
-    \item Diseñar, construir y validar un sistema embebido autónomo basado en ESP32-S3 para adquisición, ecualización paramétrica, compresión IMA ADPCM, reproducción MP3/WAV y análisis wavelet en tiempo real.
-    \item Evaluar cuantitativamente el compromiso tasa--distorsión--complejidad entre MP3, IMA ADPCM y compresión wavelet.
+    \item Implementar y validar desde sus fundamentos matemáticos un codificador y decodificador MPEG-1 Audio Layer III (CBR $64, 96, 128$ y $192\text{ kbit/s}$, $44{,}1\text{ kHz}$ mono) en MATLAB, verificando cada bloque funcional (Problemas 1--6).
+    \item Diseñar, fabricar en PCB y gabinete 3D, y validar sobre hardware físico ESP32-S3 un sistema embebido autónomo de adquisición, filtrado \texttt{esp-dsp}, ecualización paramétrica, grabación WAV/IMA ADPCM, reproducción multi-formato y monitoreo en tiempo real bajo FreeRTOS (Problemas 7--12).
+    \item Evaluar la viabilidad de la transformada wavelet discreta mediante esquema \textit{lifting} (Haar y \texttt{db2}, $J=5$) en ESP32-S3 para análisis por octavas, reducción de ruido Donoho-Johnstone y compresión tasa--distorsión (Problema 13).
 \end{itemize}
 
-\subsection{Contribuciones del trabajo}
-% Resumir contribuciones y extensiones logradas por el grupo.
+\subsection{Contribuciones y Estructura del Trabajo}
+El trabajo del equipo (\texttt{Andre}, \texttt{Ryan}, \texttt{Cesar} y \texttt{Liam}) integra cuatro aportes principales: (i) un códec Layer III autocontenido en \texttt{parte1\_mp3/} con verificación normativa de tablas ISO/IEC 11172-3, reserva real de bits (\texttt{main\_data\_begin}), \texttt{scfsi}, \texttt{preflag}/\texttt{scalefac\_scale}, CRC-16, bloques cortos con reordenamiento, perfilado y estímulos MUSHRA; (ii) una arquitectura dual-core FreeRTOS determinista en \texttt{parte2\_firmware/mt417\_audio\_dsp/} con interfaz gráfica de $240\times240$ en sprite PSRAM sin parpadeo, control por encoder rotativo, tres potenciómetros calibrados en ADC1 y consola serie de pruebas automatizadas; (iii) un prototipo físico completo en placa PCB de dos capas (\texttt{PDS-PCB Rev 1.0}) y gabinete impreso en 3D diseñado en SolidWorks; y (iv) la validación experimental comparativa en tasa--distorsión y costo computacional entre MP3, IMA ADPCM y compresión wavelet \texttt{.wvl}.
 
 % ==============================================================================
 % 3. MARCO TEÓRICO
 % ==============================================================================
 \section{Marco Teórico}
-% Solo lo que se usa después: psicoacústica, bancos de filtros y MDCT, cuantificación y Huffman, filtros IIR/EQ, ADPCM y wavelets.
 
 \subsection{Psicoacústica y Enmascaramiento}
-% Escala Bark (Zwicker-Terhardt), umbral absoluto Tq(f), asimetría tono/ruido y entropía perceptual [12,13,15,16].
+El oído humano analiza las frecuencias mediante filtros superpuestos denominados \textit{bandas críticas} \cite{fletcher1940auditory}. La tasa crítica $z(f)$ en escala Bark y el umbral absoluto de audición en silencio $T_q(f)$ se aproximan analíticamente mediante las expresiones de Zwicker y Terhardt \cite{zwicker1980analytical,terhardt1979calculating}:
+\begin{equation}
+    z(f) = 13 \arctan(0{,}00076 f) + 3{,}5 \arctan\!\left[\left(\frac{f}{7500}\right)^2\right] \quad [\text{Bark}],
+    \label{eq:bark}
+\end{equation}
+\begin{equation}
+    T_q(f) = 3{,}64 \left(\frac{f}{1000}\right)^{-0{,}8} - 6{,}5 \exp\!\left[-0{,}6\left(\frac{f}{1000}-3{,}3\right)^2\right] + 10^{-3}\left(\frac{f}{1000}\right)^4 \quad [\text{dB SPL}].
+    \label{eq:tq}
+\end{equation}
+Un componente espectral intenso eleva el umbral de audibilidad en bandas vecinas a lo largo de la membrana basilar (enmascaramiento simultáneo modelado por una función de dispersión asimétrica \cite{schroeder1979optimizing}). Además, existe asimetría de enmascaramiento \cite{hellman1972asymmetry}: un tono puro enmascara al ruido con menor eficacia (requiere relación señal a máscara $\approx 29\text{ dB}$ en Layer III) que el ruido enmascarando a un tono ($\approx 6\text{ dB}$). Combinando la predictibilidad espectral $c$ de líneas FFT consecutivas con el índice de tonalidad $t_b \in [0,1]$, el Modelo Psicoacústico II estima la entropía perceptual (PE) de Johnston \cite{johnston1988pe} para detectar ataques transitorios.
 
 \subsection{Banco Polifásico Pseudo-QMF y Transformada Híbrida MDCT}
-% Formulación polifásica [5,10], TDAC y condiciones de Princen-Bradley / Edler [17,22], mariposas de alias.
+MPEG-1 Layer III emplea una arquitectura híbrida en cascada \cite{brandenburg1994iso,pan1995tutorial}. Primero, un banco polifásico de 32 subbandas moduladas en coseno con prototipo paso-bajo $h[n]$ de 512 coeficientes \cite{rothweiler1983polyphase,nussbaumer1984qmf} descompone la señal mediante la forma computacional normativa \cite{iso11172_3}:
+\begin{equation}
+    Z[i] = C[i]X[i], \qquad Y[k] = \sum_{j=0}^{7} Z[k+64j], \qquad S[m] = \sum_{k=0}^{63} \cos\!\left(\frac{(2m+1)(k-16)\pi}{64}\right) Y[k],
+    \label{eq:polyphase}
+\end{equation}
+para $i=0,\dots,511$, $k=0,\dots,63$ y $m=0,\dots,31$. Al no anular exactamente el solapamiento entre bandas no adyacentes sino atenuarlo por debajo de $-96\text{ dB}$, constituye un banco \textit{pseudo-QMF} de reconstrucción casi perfecta \cite{vaidyanathan1993multirate}.
+
+Posteriormente, cada subbanda se subdivide mediante la Transformada Coseno Discreta Modificada (MDCT) \cite{princen1986analysis,malvar1990lapped} de $N=18$ (bloque largo) o $3\times N_s=6$ (bloque corto), logrando 576 líneas espectrales por gránulo:
+\begin{equation}
+    X[k] = \sum_{n=0}^{2N-1} w[n]z[n]\cos\!\left[\frac{\pi}{4N}(2n+1+N)(2k+1)\right], \qquad k=0,\dots,N-1.
+    \label{eq:mdct}
+\end{equation}
+La reconstrucción perfecta mediante solapamiento y suma (OLA) cancela el alias temporal introducido por el muestreo crítico (TDAC) si la ventana simétrica $w[n]=w[2N-1-n]$ cumple la condición de Princen--Bradley $w^2[n]+w^2[n+N]=1$ \cite{princen1986analysis,princen1987subband}. Cuando el bloque previo utiliza ventana $w_a$ y el siguiente $w_b$, la cancelación asimétrica de alias en la región de solapamiento requiere las dos condiciones de Edler \cite{edler1989codierung,herley1993tilings}:
+\begin{equation}
+    w_a^2[N+n] + w_b^2[n] = 1, \qquad w_a[N+n]w_a[2N-1-n] = w_b[n]w_b[N-1-n], \qquad n=0,\dots,N-1.
+    \label{eq:edler}
+\end{equation}
+Finalmente, 8 mariposas ortogonales en cada una de las 31 fronteras entre subbandas reducen el solapamiento heredado del banco polifásico \cite{iso11172_3}.
 
 \subsection{Cuantificación No Uniforme y Codificación de Huffman}
-% Ley de potencia 3/4, lazos interno/externo, entropía de Shannon y códigos de Huffman [23,24].
+Los coeficientes MDCT $x_r$ se comprimen mediante cuantificación no uniforme con ley de potencia $3/4$ y ganancia global ajustada por lazos anidados \cite{brandenburg1994iso}. En el decodificador, la reconstrucción inversa para bloques largos es:
+\begin{equation}
+    x_r = \operatorname{sgn}(i_s)\,|i_s|^{4/3} \, 2^{\frac{1}{4}(\texttt{global\_gain}-210)} \, 2^{-\mathrm{sfm}\,(\texttt{scalefac\_l}[\mathrm{sfb}] + \texttt{preflag}\cdot\texttt{pretab}[\mathrm{sfb}])},
+    \label{eq:dequant}
+\end{equation}
+donde $\mathrm{sfm} \in \{0{,}5,\,1\}$ según \texttt{scalefac\_scale}. Los enteros cuantificados $i_s$ se codifican sin pérdida mediante tablas fijas de Huffman \cite{huffman1952method} divididas en tres regiones de \texttt{big\_values} (pares con extensión \texttt{linbits}), cuádruplas de $\{-1,0,+1\}$ (\texttt{count1}, tablas 32/33) y ceros finales. Por el teorema de codificación sin ruido de Shannon \cite{shannon1948mathematical}, la longitud media $\bar{L}$ está acotada inferiormente por la entropía empírica $H=-\sum p_i \log_2 p_i$, midiendo $\bar{L}-H$ la redundancia por desajuste entre estadísticas fijas de entrenamiento y el espectro real.
 
 \subsection{Filtros IIR en Punto Flotante y Ecualización Paramétrica}
-% Transformación bilineal, formas directas/transpuestas, biquads Bristow-Johnson [28].
+Los filtros IIR analógicos prototipo $H_a(s)$ se discretizan mediante la transformación bilineal $s = \frac{2}{T_s}\frac{1-z^{-1}}{1+z^{-1}}$, aplicando predistorsión $\Omega_c = \frac{2}{T_s}\tan(\omega_c/2)$ para mapear exactamente las frecuencias críticas del plano-$j\Omega$ al círculo unitario. En implementaciones de punto flotante sobre microcontroladores, las secciones biquad en cascada (SOS) reducen drásticamente la sensibilidad de polos cercanos a $|z|=1$ respecto a formas directas de orden superior. El ecualizador de tres bandas adopta las fórmulas de Bristow-Johnson \cite{bristowjohnson_eq} con parámetro de amplitud $A=10^{\mathrm{dBgain}/40}$, $\omega_0=2\pi f_0/f_s$ y $\alpha=\sin\omega_0/(2Q)$.
 
 \subsection{Compresión Diferencial Adaptativa IMA ADPCM}
-% Predictor de primer orden, ganancia de predicción, adaptación de paso [29,30].
+IMA ADPCM es un codificador de forma de onda que predice $\hat{x}[n]=\hat{x}[n-1]+\hat{d}[n]$ y cuantifica el residuo con 4 bits por muestra y un paso adaptativo $\Delta[n]$ indexado en una tabla de 89 niveles de crecimiento cuasi-geométrico \cite{ima1992adpcm,cummiskey1973adaptive,jayant1974digital}:
+\begin{equation}
+    \hat{d}[n] = \operatorname{sgn}(c_3)\,\Delta[n]\!\left(c_2 + \frac{c_1}{2} + \frac{c_0}{4} + \frac{1}{8}\right), \qquad \Delta[n+1] = \Delta_{\text{tab}}\!\left[\operatorname{sat}_{[0,88]}(i[n]+T[c[n]])\right].
+    \label{eq:adpcm}
+\end{equation}
+Para un predictor lineal $\hat{x}[n]=a x[n-1]$ sobre una señal con autocorrelación normalizada $\rho_1 = R_{xx}[1]/R_{xx}[0]$, la ganancia de predicción $G_p = \sigma_x^2 / \sigma_d^2$ es $G_{p,\text{opt}}=1/(1-\rho_1^2)$ con $a=\rho_1$, mientras que con $a=1$ (IMA ADPCM) resulta $G_{p,\text{IMA}} = 1/[2(1-\rho_1)]$.
 
 \subsection{Análisis Multirresolución y Transformada Wavelet Discreta}
-% Mallat [37], Daubechies [38], lifting y umbralado suave de Donoho-Johnstone [39,40].
+La Transformada Wavelet Discreta (DWT) descompone recursivamente la señal en aproximaciones de baja frecuencia $a_j$ y detalles de alta frecuencia $d_j$ mediante bancos de filtros de dos canales en reconstrucción perfecta \cite{mallat1989theory,daubechies1988orthonormal}, ofreciendo alta resolución temporal en frecuencias altas y alta resolución frecuencial en frecuencias bajas. Mediante factorización polifásica en pasos de división (\textit{split}), predicción (\textit{predict}) y actualización (\textit{update}), el esquema \textit{lifting} permite cálculo \textit{in-place} con menor número de operaciones aritméticas que la convolución directa y reconstrucción exacta salvo precisión numérica. Para reducción de ruido aditivo gaussiano, Donoho y Johnstone \cite{donoho1994ideal,donoho1995denoising} propusieron umbralado suave $\eta_\lambda(w)=\operatorname{sgn}(w)\max(|w|-\lambda,0)$ con umbral universal $\lambda = \hat{\sigma}\sqrt{2\ln N}$, estimando $\hat{\sigma}=\operatorname{MAD}(d_1)/0{,}6745$ a partir del primer nivel de detalle.
 
 % ==============================================================================
 % 4. PARTE I: CODIFICADOR MP3 (PROBLEMAS 1 A 6)
 % ==============================================================================
 \section{Parte I: Codificador y Decodificador MPEG-1 Layer III}
-% Metodología por bloque, resultados de los Problemas 1 a 6 y discusión.
+
+La arquitectura implementada en \texttt{parte1\_mp3/} sigue exactamente la cadena de la Figura~1 de la guía, utilizando únicamente tablas normativas transcritas en \texttt{parte1\_mp3/tables/} y código propio en MATLAB. El script maestro \texttt{main\_parte1.m} es independiente del directorio de ejecución y regenera todas las gráficas y tablas en \texttt{datos/}.
 
 \subsection{Problema 1: Banco de Filtros Polifásico de Análisis y Síntesis}
-% Demostración analítica, reducción de multiplicaciones, respuesta en frecuencia, prueba de tonos y reconstrucción.
-% Ejemplo de figura directa desde /datos:
-% \begin{figure}[H]
-%   \centering
-%   \includegraphics[width=0.92\linewidth]{fig_problema1_subbandas.png}
-%   \caption{Respuesta en magnitud del prototipo $h[n]$ y de las 32 subbandas del banco polifásico.}
-%   \label{fig:p1_subbandas}
-% \end{figure}
+\subsubsection*{Demostración analítica y reducción computacional (P1a)}
+Considérese el filtrado directo por el banco modulado $h_m[n] = h[n]\cos\!\left(\frac{(2m+1)(n-16)\pi}{64}\right)$ seguido de diezmado por 32 en el instante $n_0 = 32r$. La salida de la subbanda $m$ es:
+\begin{equation}
+    S_r[m] = \sum_{i=0}^{511} x[32r-i]\,h[i]\cos\!\left(\frac{(2m+1)(i-16)\pi}{64}\right).
+    \label{eq:p1_conv}
+\end{equation}
+Descomponiendo el índice $i = k + 64j$ con $k \in \{0,\dots,63\}$ y $j \in \{0,\dots,7\}$, se tiene $i-16 = (k-16) + 64j$. Por periodicidad del coseno:
+\begin{equation}
+    \cos\!\left(\frac{(2m+1)(k-16+64j)\pi}{64}\right) = \cos\!\left(\frac{(2m+1)(k-16)\pi}{64} + (2m+1)j\pi\right) = (-1)^j \cos\!\left(\frac{(2m+1)(k-16)\pi}{64}\right).
+\end{equation}
+Al identificar la memoria FIFO con $X[i] = x[32r-i]$ y definir la ventana de análisis normativa como $C[i] = (-1)^{\lfloor i/64\rfloor} h[i] = (-1)^j h[k+64j]$, el factor $(-1)^j$ se absorbe en $Z[i]=C[i]X[i]$, recuperando exactamente la Ec.~\eqref{eq:polyphase} sin aproximaciones. Computacionalmente, el filtrado directo de 32 filtros FIR de 512 coeficientes evaluado cada 32 muestras exige $32 \times 512 / 32 = 512\text{ mult/muestra}$. La forma polifásica realiza 512 multiplicaciones en $Z[i]=C[i]X[i]$ (0 en las sumas parciales $Y[k]$) más $32\times 64 = 2048$ en la matriz $M$, totalizando $(512+2048)/32 = 80\text{ mult/muestra}$, es decir, una reducción de \textbf{$6{,}40\times$ ($84{,}4\%$ menos multiplicaciones)} antes incluso de explotar simetrías DCT.
+
+\subsubsection*{Entramado, respuesta espectral, solapamiento y reconstrucción (P1b--P1e)}
+El módulo \texttt{polyphase\_analysis.m} entrega una matriz de $18\times 32$ muestras por gránulo ($36\times 32$ por trama de 1152 muestras). A partir de $C[n]$ en \texttt{C\_window.json} (\texttt{test\_problema1.m}), el prototipo $h[n]$ exhibe frecuencia de corte a $-3\text{ dB}$ en $344{,}53\text{ Hz}$, alcanza $-96\text{ dB}$ en $689{,}06\text{ Hz}$ (ancho de transición $344{,}53\text{ Hz}$) y supera $96{,}39\text{ dB}$ de atenuación en banda de rechazo (Figura~\ref{fig:p1_subbandas}). Las subbandas adyacentes $m=0$ y $m=1$ se cruzan exactamente en $f_s/64 = 689{,}06\text{ Hz}$ a $-3{,}01\text{ dB}$, confirmando un diseño pseudo-QMF donde el solapamiento ocurre solo entre bandas contiguas (y será cancelado en el banco de síntesis).
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.52\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig_problema1_subbandas.png}
+        \caption{Magnitud de $h[n]$ y de las 32 subbandas en escala logarítmica.}
+        \label{fig:p1_subbandas}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.46\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig_problema1_tonos.png}
+        \caption{Energía por subbanda (\texttt{stem}) para 1, 5, 10{,}5 kHz y suma.}
+        \label{fig:p1_tonos}
+    \end{subfigure}
+    \caption{Validación frecuencial del banco polifásico (Problema 1c--d).}
+\end{figure}
+
+Al excitar el banco con tonos puros (Figura~\ref{fig:p1_tonos}), la energía se concentra en la subbanda esperada: $1{,}0\text{ kHz}$ en la banda 2 (centro $1033{,}6\text{ Hz}$, fuga adyacente $-64{,}65\text{ dB}$), $5{,}0\text{ kHz}$ en la banda 8 (centro $5168{,}0\text{ Hz}$, fuga $-22{,}03\text{ dB}$ por cercanía a la frontera de $4823{,}4\text{ Hz}$) y $10{,}5\text{ kHz}$ en la banda 16 (centro $10\,680{,}5\text{ Hz}$, fuga $-19{,}75\text{ dB}$ por proximidad a $10\,335{,}9\text{ Hz}$). En la prueba de lazo completo análisis--síntesis (\texttt{polyphase\_synthesis.m}) con \texttt{tono\_puro.wav} sin cuantificación (Figura~\ref{fig:p1_recon}), la correlación cruzada midió un retardo total de \textbf{$481\text{ muestras}$} (480 del retardo nominal del filtro más 1 por inversión de orden en FIFO) y una \textbf{SNR de reconstrucción casi perfecta de $96{,}13\text{ dB}$}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\linewidth]{fig_problema1_reconstruccion.png}
+    \caption{Verificación temporal análisis--síntesis sin cuantificar: retardo compensado de 481 muestras y $\text{SNR}=96{,}13\text{ dB}$ (Problema 1e).}
+    \label{fig:p1_recon}
+\end{figure}
 
 \subsection{Problema 2: Modelo Psicoacústico II}
-% Escala Bark, Tq(f), impredictibilidad, tonalidad, SMR, PE y conmutación de ventanas.
+\subsubsection*{Escala Bark, $T_q(f)$ e impredictibilidad espectral (P2a--P2c)}
+La Figura~\ref{fig:p2_bark} muestra $z(f)$ (de $0{,}20\text{ Bark}$ a $20\text{ Hz}$ hasta $24{,}66\text{ Bark}$ a $20\text{ kHz}$) y $T_q(f)$ (mínimo en $\approx 3{,}3\text{--}3{,}8\text{ kHz}$). La norma evalúa los umbrales sobre 63 particiones de $\sim 1/3\text{ Bark}$ (en bloque largo) y no sobre las 32 subbandas uniformes de $689{,}06\text{ Hz}$, porque por debajo de $500\text{ Hz}$ el ancho de una banda crítica es apenas $\sim 100\text{ Hz}$; usar subbandas uniformes agruparía varias bandas críticas juntas y sobreestimaría el enmascaramiento en graves.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.47\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig_problema2_bark_tq.png}
+        \caption{Escala Bark $z(f)$ y umbral absoluto $T_q(f)$ entre 20 Hz y 20 kHz.}
+        \label{fig:p2_bark}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.51\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig_problema2_senales.png}
+        \caption{Espectro/umbral, tonalidad $t_b$ y evolución de PE y tipo de bloque.}
+        \label{fig:p2_senales}
+    \end{subfigure}
+    \caption{Resultados del Modelo Psicoacústico II en \texttt{psymodel2.m} (Problema 2).}
+\end{figure}
+
+En \texttt{psymodel2.m}, el modelo calcula la FFT de 1024 puntos (bloques largos, ventana Hann normalizada por $\sqrt{8/3}$) y tres FFT de 256 puntos (bloques cortos, ventanas \texttt{[385:640]}, \texttt{[577:832]}, \texttt{[769:1024]}) para evaluar la impredictibilidad polar:
+\begin{equation}
+    \hat{r} = 2r_{t-1}-r_{t-2}, \qquad \hat{\varphi} = 2\varphi_{t-1}-\varphi_{t-2}, \qquad c = \frac{\sqrt{(r\cos\varphi - \hat{r}\cos\hat{\varphi})^2 + (r\sin\varphi - \hat{r}\sin\hat{\varphi})^2}}{r + |\hat{r}|}.
+    \label{eq:unpred}
+\end{equation}
+Para una sinusoide estacionaria de amplitud y frecuencia constantes, $r_t = r_{t-1} = r_{t-2} \implies \hat{r}=r$ y la diferencia de fase entre bloques consecutivos es constante ($\varphi_t - \varphi_{t-1} = \varphi_{t-1} - \varphi_{t-2} \implies \hat{\varphi} = \varphi_t \pmod{2\pi}$), anulando el numerador de \eqref{eq:unpred} de modo que $c \to 0$. Para fase aleatoria, $\hat{\varphi}$ no correlaciona con $\varphi$, produciendo valores elevados ($c \ge 0{,}5$) que saturan a $t_b = 0$ en $t_b = \operatorname{clip}_{[0,1]}(-0{,}299 - 0{,}43\ln(ct_b/ecb))$. En el códec Layer III, el paso entre análisis cortos es grande respecto al periodo de alta frecuencia y la coherencia de fase decae por encima de $6\text{ kHz}$; por ello la norma evalúa \eqref{eq:unpred} en baja frecuencia y fija $c=0{,}4$ en líneas superiores: desde la línea 141 ($6029{,}3\text{ Hz}$) en la FFT de 1024 puntos y desde la línea 36 ($6029{,}3\text{ Hz}$) en la FFT de 256 puntos, validado en \texttt{test\_problema2.m} junto con la transferencia a \texttt{cfg.sfb\_short}. El cociente $ct_b/ecb = \sum_i S_{bi} (c_i e_i) / \sum_i S_{bi} e_i$ es exactamente la media ponderada por energía dispersada de $c$, evitando que líneas de ruido de muy baja energía distorsionen la tonalidad de una partición dominada por una sinusoide. A su vez, $\mathrm{SNR}_b = \max(\mathrm{minval}_b,\, 29t_b + 6(1-t_b))$ interpola entre el umbral requerido para tono enmascarador ($29\text{ dB}$) y ruido enmascarador ($6\text{ dB}$) \cite{hellman1972asymmetry}.
+
+\subsubsection*{Umbrales, entropía perceptual y conmutación de ventanas (P2d--P2f)}
+Como ilustra la Figura~\ref{fig:p2_senales}, \texttt{tono\_puro.wav} y \texttt{musica\_densa.wav} mantienen $\text{PE} < 700$, permaneciendo siempre en bloques normales (`0`). En cambio, \texttt{transitorio.wav} presenta picos periódicos de $\text{PE} \approx 9700 > 1800$, activando la máquina de estados \texttt{Normal(0) $\to$ Start(1) $\to$ Short(2) $\to$ Stop(3) $\to$ Normal(0)}.
 
 \subsection{Problema 3: MDCT, Conmutación de Ventanas y Reducción de Alias}
-% Princen-Bradley, ventanas asimétricas, inversión de subbandas impares, mariposas de alias y pre-eco.
+\subsubsection*{Demostración TDAC simétrica y conmutación asimétrica (P3a--P3b)}
+Sustituyendo la MDCT \eqref{eq:mdct} en la IMDCT $\hat{z}[n] = \frac{2}{N}\sum_{k=0}^{N-1} X[k]\cos\!\left(\frac{\pi}{4N}(2n+1+N)(2k+1)\right)$ y empleando la identidad ortogonal $\sum_{k=0}^{N-1} \cos\frac{\pi(2n+1+N)(2k+1)}{4N}\cos\frac{\pi(2m+1+N)(2k+1)}{4N} = \frac{N}{2}\bigl[\delta_{m,n} - \delta_{m,N-1-n} - \delta_{m,3N-1-n}\bigr]$, el bloque enventanado tras síntesis es:
+\begin{equation}
+    y_t[n] = \begin{cases}
+        w^2[n] z_t[n] - w[n]w[N-1-n] z_t[N-1-n], & 0 \le n < N, \\
+        w^2[n] z_t[n] + w[n]w[3N-1-n] z_t[3N-1-n], & N \le n < 2N,
+    \end{cases}
+    \label{eq:tdac_term}
+\end{equation}
+donde los términos reflejados en $N-1-n$ y $3N-1-n$ son el \textit{alias en el dominio del tiempo}. Al solapar la primera mitad del bloque $t$ ($z_t[n]=x[tN+n]$) con la segunda mitad del bloque $t-1$ ($z_{t-1}[N+n]=x[tN+n]$), el término cruzado en $t-1$ tiene signo $+$ y en $t$ signo $-$, cancelándose exactamente cuando $w_a$ y $w_b$ satisfacen la Ec.~\eqref{eq:edler}, que para $w_a=w_b=w$ simétrica se reduce a la Ec.~\eqref{eq:tdac_term} con Princen--Bradley $w^2[n]+w^2[n+N]=1$ (error numérico medido $< 10^{-12}$ en \texttt{test\_problema3.m}). La ventana \texttt{Start} (Tipo 1) es indispensable porque mantiene cola larga de $N=18$ en su mitad izquierda para cancelar el alias del bloque \texttt{Normal} previo, permanece plana en 1 durante 6 muestras y desciende con seno corto ($N_s=6$) entre $n=24$ y $29$ (anulándose en $30..35$) para acoplarse al primer bloque \texttt{Short} (Figura~\ref{fig:p3_ventanas}); todas las transiciones legales (\texttt{Normal$\to$Start}, \texttt{Start$\to$Short}, \texttt{Short$\to$Short}, \texttt{Short$\to$Stop}, \texttt{Stop$\to$Normal}) verificaron ambas condiciones de \eqref{eq:edler} con error $<10^{-12}$.
 
-\subsection{Problema 4: Cuantificación No Uniforme, Lazos de Control y Huffman}
-% Offset -0.0946, búsqueda binaria vs lineal, NMR antes/después, redundancia Huffman, scfsi y reserva de bits.
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig_problema3_ventanas.png}
+        \caption{Las cuatro ventanas normativas MDCT (Normal, Start, Short, Stop).}
+        \label{fig:p3_ventanas}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.50\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig_problema3_barrido_alias.png}
+        \caption{Barrido entre subbandas 1 y 2 ($689\text{ Hz}$): invariancia energética por ortogonalidad.}
+        \label{fig:p3_sweep}
+    \end{subfigure}
+    \caption{Ventanas de conmutación y análisis de mariposas de alias en \texttt{hybrid\_mdct.m} (Problema 3b--d).}
+\end{figure}
+
+\subsubsection*{Inversión en subbandas impares y mariposas ortogonales (P3c--P3d)}
+Tras filtrar por la subbanda impar $m$ centrada en $(2m+1)\pi/64$ y diezmar por 32, el corrimiento espectral $(2m+1)\pi$ desplaza el espectro reflejado a la banda base invertido alrededor de $\pi/2$. Multiplicar las muestras impares por $(-1)^k = e^{j\pi k}$ traslada el espectro en $\pi$, restaurando el orden creciente de frecuencias antes de la MDCT. En las 31 fronteras, cada mariposa de la Ec.~(9) define la matriz $R_i = \begin{pmatrix} c_{s,i} & c_{a,i} \\ -c_{a,i} & c_{s,i} \end{pmatrix}$ con $c_{s,i}=1/\sqrt{1+c_i^2}$ y $c_{a,i}=c_i/\sqrt{1+c_i^2}$. Su determinante es $\det(R_i)=c_{s,i}^2+c_{a,i}^2=1$ y $R_i R_i^T = I_2$, demostrando que es una rotación ortogonal cuya inversa en el decodificador (\texttt{alias\_reconstruction.m}) es $R_i^T$ (signos cruzados opuestos), verificado con error $<10^{-12}$. En la Figura~\ref{fig:p3_sweep}, las curvas de energía agregada de la zona de cruce (\texttt{xr(11:26)}) coinciden con y sin mariposas precisamente porque la rotación ortogonal conserva la norma euclidiana en el par de subbandas ($x'^2+y'^2=x^2+y^2$), transfiriendo la energía reflejada hacia el lado correcto de la frontera sin pérdidas.
+
+\subsubsection*{Resolución tiempo--frecuencia y mitigación del pre-eco (P3e--P3f)}
+A $44{,}1\text{ kHz}$, el bloque largo ofrece $\Delta f = 44100/(2\times 576) = 38{,}28\text{ Hz}$ y $\Delta t = 1152/44100 = 26{,}12\text{ ms}$, mientras que el bloque corto sacrifica resolución espectral ($\Delta f = 114{,}84\text{ Hz}$) para confinar el error temporal en $\Delta t = 384/44100 = 8{,}71\text{ ms}$, por debajo de la ventana de integración temporal del pre-enmascaramiento ($\sim 10\text{ ms}$). Al codificar realmente \texttt{transitorio.wav} a $64\text{ kbit/s}$ en \texttt{test\_problema3.m} (Figura~\ref{fig:p3_preeco}), la conmutación adaptativa redujo la energía del error de pre-eco en los $10\text{ ms}$ previos al ataque en \textbf{$4{,}14\text{ dB}$} respecto al modo forzado de bloques largos.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\linewidth]{fig_problema3_preeco.png}
+    \caption{Control de pre-eco en \texttt{transitorio.wav} codificado a 64 kbit/s: reducción de $4{,}14\text{ dB}$ con conmutación adaptativa (Problema 3f).}
+    \label{fig:p3_preeco}
+\end{figure}
+
+\subsection{Problema 4: Cuantificación No Uniforme, Lazos de Control y Codificación de Huffman}
+\subsubsection*{Compansión $3/4$ y desplazamiento $-0{,}0946$ (P4a)}
+La cuantificación $i_s = \operatorname{nint}\!\bigl((|x_r|/\Delta)^{3/4} - 0{,}0946\bigr)$ comprime el rango dinámico aplicando un tamaño de paso equivalente creciente $\Delta_{\text{eq}}(|x_r|) \propto |x_r|^{1/4}$, lo que mantiene una SNR relativa aproximadamente uniforme para amplitudes pequeñas y grandes, reduciendo además la razón pico a promedio de los símbolos enteros para Huffman. Al expandir mediante $|i_s|^{4/3}$, los intervalos $(k+0{,}5946)^{4/3}$ son asimétricos respecto al punto de reconstrucción $k^{4/3}$; dado que los coeficientes MDCT de audio siguen una distribución fuertemente picuda (tipo Laplaciana), desplazar el umbral de decisión de $0{,}5$ a $0{,}5946$ (offset $-0{,}0946$) acerca la zona muerta al centroide condicional de cada celda. Sobre $100\,000$ muestras Laplacianas ($\lambda=1{,}5$, $\Delta=2{,}5$), el offset medido óptimo fue $-0{,}0929$ (Figura~\ref{fig:p4_offset}), reduciendo el MSE en dominio reconstruido de $0{,}4208$ (redondeo estándar) a $0{,}3712$ con el offset normativo ISO ($11{,}79\%$ de mejora).
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.47\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig_problema4_offset_mse.png}
+        \caption{MSE vs offset en distribución Laplaciana ($\text{mín}=-0{,}0929$).}
+        \label{fig:p4_offset}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.51\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig_problema4_nmr.png}
+        \caption{NMR por banda \texttt{sfb} antes y después del lazo externo a 64 kbit/s.}
+        \label{fig:p4_nmr}
+    \end{subfigure}
+    \caption{Validación de cuantificación no uniforme y lazo externo en \texttt{outer\_loop.m} (Problema 4a,c).}
+\end{figure}
+
+\subsubsection*{Lazos interno/externo, Huffman, \texttt{scfsi} y reserva de bits (P4b--P4f)}
+En \texttt{inner\_loop.m}, la búsqueda binaria sobre \texttt{global\_gain} $\in [0,255]$ converge en $\le 9$ evaluaciones ($O(\log_2 256)$), frente a hasta $156$ pasos en la búsqueda lineal desde 100. El lazo externo (\texttt{outer\_loop.m}) evalúa conjuntamente \texttt{preflag} $\in \{0,1\}$ (\texttt{pretab}) y \texttt{scalefac\_scale} ($\mathrm{sfm}\in\{0{,}5,1\}$), amplifica las bandas con $\text{NMR}>0\text{ dB}$ respetando los límites ISO (4 bits en bandas 0--10, 3 bits en 11--20) y aplica las tres condiciones de parada de la norma (\texttt{noise\_threshold\_met}, \texttt{no\_improvement}, saturación de \texttt{scalefac}/\texttt{global\_gain}). La Figura~\ref{fig:p4_nmr} muestra cómo el lazo reduce el ruido por debajo del umbral en las bandas críticas principales (sfb 1--20) a $64\text{ kbit/s}$, mientras las bandas más agudas (21--22) reflejan el compromiso de tasa binaria.
+
+Para entropía, \texttt{huffman\_encode.m} selecciona la tabla óptima entre las tablas 1--31 (con \texttt{linbits}) en las 3 subregiones de \texttt{big\_values} y elige entre tabla 32 (A) y tabla 33 (B) para cuádruplas de \texttt{count1}, evaluando \texttt{test\_problema4.m} la entropía empírica $H$, longitud $\bar{L}$ y redundancia $\bar{L}-H$ por tabla debido al desajuste entre las estadísticas fijas de ISO y cada señal. La reutilización \texttt{scfsi} entre gránulos (cuando ningún gránulo es corto) se activa en bloques estacionarios (p.\ ej., presente en 7 de 114 tramas de \texttt{salida\_tono\_128k.mp3}) y se cuantifica en \texttt{musica\_densa.wav}. Finalmente, la Figura~\ref{fig:p4_res} demuestra el funcionamiento de la reserva real de bits (\texttt{main\_data\_begin} hasta 511 bytes = 4088 bits) en \texttt{transitorio.wav}: en segmentos estacionarios ($\text{PE}\approx 0$) el codificador ahorra bits hasta saturar la reserva en $\approx 4088\text{ bits}$, descargándola bruscamente hacia $\approx 0\text{--}700\text{ bits}$ cada vez que un ataque eleva $\text{PE}>1800$, manteniendo CBR exacto en el archivo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\linewidth]{fig_problema4_reserva_bits.png}
+    \caption{Evolución de la reserva de bits (\texttt{main\_data\_begin}) frente a la entropía perceptual en \texttt{transitorio.wav} (Problema 4f).}
+    \label{fig:p4_res}
+\end{figure}
 
 \subsection{Problema 5: Formateo del Flujo de Bits y Decodificador}
-% Cabecera 32 bits, CRC-16, padding, decodificador, validación con FFmpeg e inyección de errores BER.
+\subsubsection*{Cabecera, CRC-16, \textit{padding} y decodificador (P5a--P5c)}
+En \texttt{format\_frame.m}, cada trama inicia con la cabecera de 32 bits (\texttt{0xFFE} sync, MPEG-1 \texttt{11}, Layer III \texttt{01}, bit de protección, índice de tasa, $44{,}1\text{ kHz}$ \texttt{00}, bit de relleno, modo mono \texttt{11}), seguida opcionalmente de CRC-16 ($x^{16}+x^{15}+x^2+1$, \texttt{0x8005}, semilla \texttt{0xFFFF} sobre bits 17--32 de cabecera y 136 bits de \texttt{side\_info} en \texttt{crc16\_mp3.m}), información lateral ISO (\texttt{main\_data\_begin}, \texttt{scfsi}, \texttt{scalefac\_compress}, \texttt{window\_switching\_flag}, \texttt{region0/1\_count} en $\mathrm{sfb}-1$) y datos principales retroescritos en los \textit{slots} libres previos. La regla de \textit{padding} surge de que la trama de $1152$ muestras a $f_s=44{,}1\text{ kHz}$ posee tamaño medio $B_{\text{nom}} = \frac{1152}{8}\frac{R}{f_s} = \frac{144 R}{f_s}$ bytes:
+\begin{equation*}
+    B_{\text{nom}}(64\text{k}) = 208{,}980\text{ B},\quad B_{\text{nom}}(96\text{k}) = 313{,}469\text{ B},\quad B_{\text{nom}}(128\text{k}) = 417{,}959\text{ B},\quad B_{\text{nom}}(192\text{k}) = 626{,}939\text{ B}.
+\end{equation*}
+El acumulador fraccionario activa \texttt{padding\_bit=1} ($+1\text{ byte}$) cuando alcanza $1{,}0$; por ejemplo, la inspección binaria directa de \texttt{datos/salida\_tono\_128k.mp3} ($47\,647\text{ bytes}$, 114 tramas) verifica exactamente 109 tramas de $418\text{ bytes}$ y 5 tramas de $417\text{ bytes}$ ($109\times 418 + 5\times 417 = 47\,647\text{ B}$, con \texttt{main\_data\_begin} entre 0 y 511). El decodificador \texttt{mp3\_decode.m} ejecuta en orden normativo la sincronización, CRC-16, reconstrucción del flujo continuo desde la reserva, lectura de factores de escala, decodificación Huffman de \texttt{big\_values} y \texttt{count1} hasta agotar \texttt{part2\_3\_length}, recuantificación \eqref{eq:dequant}, reordenamiento inverso de bloques cortos (\texttt{short\_reorder.m}), mariposas inversas, IMDCT con OLA, inversión de frecuencia y síntesis polifásica, validándose contra la reconstrucción local ($\max|e|<10^{-6}$) y contra \texttt{ffmpeg -v error -f null -} sin mensajes de error en \texttt{test\_problema5.m}.
 
-\subsection{Problema 6: Evaluación del Códec (Tasa, Distorsión, Calidad y Complejidad)}
-% Tabla tasa-distorsión, SNR/segSNR/NMR, espectrogramas, prueba MUSHRA (y PEAQ si aplica), comparación con LAME/FFmpeg y perfilador.
+\subsubsection*{Inyección de errores BER en \texttt{main\_data} (P5d)}
+Al invertir bits aleatorios exclusivamente dentro de \texttt{main\_data} (preservando sincronía y \texttt{side\_info}) sobre \texttt{salida\_tono\_128k.mp3} (Figura~\ref{fig:p5_ber}), la SNR global respecto a la señal original descendió de $64{,}64\text{ dB}$ (limpio) a \textbf{$64{,}56\text{ dB}$} con $\text{BER}=10^{-5}$ y \textbf{$63{,}53\text{ dB}$} con $\text{BER}=10^{-4}$, produciendo chasquidos y variación espectral puntual. La reserva de bits (\texttt{main\_data\_begin}$>0$) propaga un único bit erróneo entre tramas porque: (i) el inicio de los datos de la trama $n$ reside físicamente dentro de los bytes finales de las tramas $n-1$ o $n-2$, y (ii) al desincronizarse la decodificación de longitud variable de Huffman se corrompen los coeficientes posteriores hasta el fin de \texttt{part2\_3\_length}, afectando la memoria de solapamiento de la IMDCT/síntesis en la trama contigua.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\linewidth]{fig_problema5_errores_bits.png}
+    \caption{Impacto de errores aleatorios en \texttt{main\_data} a $\text{BER}=10^{-5}$ ($\text{SNR}=64{,}56\text{ dB}$) y $\text{BER}=10^{-4}$ ($\text{SNR}=63{,}53\text{ dB}$) (Problema 5d).}
+    \label{fig:p5_ber}
+\end{figure}
+
+\subsection{Problema 6: Evaluación Integral del Códec (Tasa, Distorsión, Calidad y Complejidad)}
+\subsubsection*{Métricas tasa--distorsión y comparación con LAME/FFmpeg (P6a, P6b, P6e)}
+La Tabla~\ref{tab:p6_comp} y la Figura~\ref{fig:p6_metricas} resumen las mediciones de \texttt{datos/tabla\_problema6\_comparativa.csv} comparando nuestro códec frente a \texttt{libmp3lame} (FFmpeg) sobre las tres señales de $3{,}0\text{ s}$ ($264\,644\text{ B}$ WAV PCM 16-bit mono a $44{,}1\text{ kHz}$).
+
+\begin{table}[H]
+\centering
+\caption{Comparativa cuantitativa tasa--distorsión Propio vs.\ LAME (\texttt{tabla\_problema6\_comparativa.csv}).}
+\label{tab:p6_comp}
+\scriptsize
+\resizebox{\linewidth}{!}{
+\begin{tabular}{@{}lcrrrrrrrrr@{}}
+\toprule
+\textbf{Señal} & \textbf{Tasa} & \textbf{Tam.} & \textbf{Comp.} & \textbf{Tasa ef.} & \textbf{SNR norm.} & \textbf{segSNR} & \textbf{NMR} & \textbf{LAME SNR} & \textbf{LAME seg} & \textbf{LAME NMR} \\
+ & \textbf{(kbps)} & \textbf{(B)} & \textbf{(:1)} & \textbf{(kbps)} & \textbf{(Propio, dB)} & \textbf{(Propio, dB)} & \textbf{(Propio, dB)} & \textbf{norm. (dB)} & \textbf{(dB)} & \textbf{(dB)} \\
+\midrule
+\multirow{4}{*}{Tono puro}
+ & 64  & 23\,823 & 11{,}11 & 63{,}53 & 56{,}01 & 35{,}00 & $-1{,}18$ & 42{,}14 & 34{,}87 & $+13{,}81$ \\
+ & 96  & 35\,735 & 7{,}40  & 95{,}29 & 60{,}24 & 35{,}00 & $-2{,}95$ & 61{,}00 & 35{,}00 & $+8{,}02$ \\
+ & 128 & 47\,647 & 5{,}55  & 127{,}06 & 64{,}70 & 35{,}00 & $-5{,}61$ & 63{,}97 & 35{,}00 & $+3{,}60$ \\
+ & 192 & 71\,471 & 3{,}70  & 190{,}59 & 71{,}85 & 35{,}00 & $-8{,}35$ & 66{,}37 & 35{,}00 & $-3{,}35$ \\
+\midrule
+\multirow{4}{*}{Música densa}
+ & 64  & 23\,823 & 11{,}11 & 63{,}53 & 53{,}97 & 35{,}00 & $-3{,}09$ & 52{,}14 & 34{,}99 & $-0{,}20$ \\
+ & 96  & 35\,735 & 7{,}40  & 95{,}29 & 59{,}86 & 35{,}00 & $-4{,}16$ & 56{,}44 & 35{,}00 & $-0{,}21$ \\
+ & 128 & 47\,647 & 5{,}55  & 127{,}06 & 68{,}18 & 35{,}00 & $-4{,}36$ & 60{,}58 & 35{,}00 & $-0{,}81$ \\
+ & 192 & 71\,471 & 3{,}70  & 190{,}59 & 77{,}11 & 35{,}00 & $-7{,}26$ & 73{,}18 & 35{,}00 & $-2{,}04$ \\
+\midrule
+\multirow{4}{*}{Transitorio}
+ & 64  & 23\,823 & 11{,}11 & 63{,}53 & 29{,}90 & 32{,}56 & $-46{,}28$ & 24{,}83 & 28{,}81 & $-60{,}50$ \\
+ & 96  & 35\,735 & 7{,}40  & 95{,}29 & 33{,}65 & 33{,}61 & $-49{,}19$ & 26{,}68 & 30{,}81 & $-64{,}70$ \\
+ & 128 & 47\,647 & 5{,}55  & 127{,}06 & 36{,}20 & 34{,}31 & $-51{,}28$ & 28{,}74 & 32{,}60 & $-67{,}66$ \\
+ & 192 & 71\,471 & 3{,}70  & 190{,}59 & 39{,}97 & 34{,}72 & $-54{,}62$ & 39{,}29 & 34{,}14 & $-70{,}60$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Dos observaciones técnicas clave emergen de la Tabla~\ref{tab:p6_comp}: primero, la SNR global es un mal predictor de calidad perceptual porque pondera por igual errores inaudibles en bandas fuertemente enmascaradas o desfasajes imperceptibles (por ejemplo, LAME aplica factor de escala anti-clipping $\approx 0{,}95\times$ y filtrado paso-bajo agresivo a bajas tasas, lo que penaliza su SNR respecto a nuestra salida aunque optimiza la audibilidad con \textit{ath}, \textit{nspsytune} y recorte de ancho de banda). Segundo, nuestro códec obtiene NMR perceptual real \cite{brandenburg1987evaluation} negativa en todas las tasas evaluadas (ruido por debajo del umbral de enmascaramiento), mientras LAME alcanza NMR aún menor ($-60{,}5$ a $-70{,}6\text{ dB}$) en \texttt{transitorio.wav} gracias a su modelado psicoacústico refinado y uso de \texttt{subblock\_gain} en bloques cortos.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig_problema6_metricas_tasa.png}
+        \caption{SNR compensada, segSNR, NMR real y razón de compresión.}
+        \label{fig:p6_metricas}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig_problema6_espectrogramas.png}
+        \caption{Espectrogramas original, 64 kbps y error (música densa y transitorio).}
+        \label{fig:p6_espectro}
+    \end{subfigure}
+    \caption{Evaluación de métricas y artefactos espectrales a 64 kbit/s (Problema 6b,c,e).}
+\end{figure}
+
+\subsubsection*{Espectrogramas, MUSHRA y perfilador MATLAB (P6c, P6d, P6f)}
+La Figura~\ref{fig:p6_espectro} contrasta los espectrogramas a $64\text{ kbit/s}$: se observa limitación del ancho de banda en altas frecuencias (impuesta por el lazo interno/externo al agotar los bits en \texttt{rzero}), huecos espectrales intermitentes (\textit{birdies}, originados al cuantificar a cero coeficientes cercanos al umbral de zona muerta) y energía de error residual antes de los impulsos en \texttt{transitorio.wav} (pre-eco de la MDCT). Para evaluación subjetiva MUSHRA \cite{itur_bs1534}, \texttt{test\_problema6.m} generó los 12 estímulos en \texttt{datos/pruebas\_escucha/} (referencia oculta, ancla paso-bajo de $3{,}5\text{ kHz}$, códec propio y LAME a 64 y 128 kbps) junto con el protocolo ciego \texttt{ejecutar\_mushra.m}; el registro de puntuaciones con $\ge 5$ oyentes humanos (y ODG de PEAQ opcional \cite{thiede2000peaq}) queda listo para su ejecución presencial.
+
+El perfilador oficial de MATLAB (\texttt{profile}, Figura~\ref{fig:p6_prof}) arrojó \textbf{$226{,}6\text{ ms/trama}$ ($\text{RTF}=8{,}68\times$)} para el codificador sobre un presupuesto de $26{,}12\text{ ms}$, dominado en $\sim 96\%$ por los lazos iterativos de cuantificación (\texttt{outer\_loop} + \texttt{inner\_loop}), y apenas \textbf{$7{,}0\text{ ms/trama}$ ($\text{RTF}=0{,}27\times$)} para el decodificador (56\% Huffman, 21\% síntesis polifásica, 14\% parseo, 8\% IMDCT/alias). Este resultado explica por qué decodificar MP3 en tiempo real sobre ESP32-S3 es viable (al omitir el modelo psicoacústico y los lazos), mientras que comprimir en vivo en un microcontrolador exige algoritmos ligeros como IMA ADPCM.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\linewidth]{fig_problema6_perfilador.png}
+    \caption{Perfil temporal por bloque del codificador ($226{,}6\text{ ms}$, $\text{RTF}=8{,}68\times$) y del decodificador ($7{,}0\text{ ms}$, $\text{RTF}=0{,}27\times$) frente al límite de $26{,}12\text{ ms}$ (Problema 6f).}
+    \label{fig:p6_prof}
+\end{figure}
 
 % ==============================================================================
 % 5. PARTE II: SISTEMA EMBEBIDO (PROBLEMAS 7 A 12)
 % ==============================================================================
 \section{Parte II: Sistema Embebido de Grabación, Ecualización y Reproducción}
-% Requisitos, arquitectura de hardware, arquitectura de firmware, resultados de los Problemas 7 a 12 y discusión.
 
-\subsection{Requisitos y Arquitectura de Hardware}
-% Cadena de conversión exigida (INMP441 -> ESP32-S3 -> MAX98357A -> Altavoz), mapa de pines y justificación técnica.
+\subsection{Requisitos, Arquitectura de Hardware e Implementación Física}
+El sistema implementado emplea una placa \textbf{ESP32-S3-DevKitC-1 N16R8} (Xtensa LX7 doble núcleo a $240\text{ MHz}$ con FPU simple precisión e instrucciones vectoriales PIE, $512\text{ KB}$ SRAM interna, $16\text{ MB}$ Flash y $8\text{ MB}$ OPI PSRAM). La cadena de conversión acústica es íntegramente digital: presión acústica $\to$ transductor MEMS + modulador $\Sigma\Delta$ + decimation filter INMP441 \cite{inmp441_ds} $\xrightarrow{\text{I}^2\text{S0 RX (24b en 32b)}}$ ESP32-S3 $\xrightarrow{\text{I}^2\text{S1 TX (16b)}}$ DAC + amplificador clase D sin filtro MAX98357A \cite{max98357a_ds} (ganancia fijada a $+6\text{ dB}$ conectando \texttt{GAIN} a \texttt{VIN} $5\text{ V}$ vía jumper) $\to$ altavoz de $32\text{ mm}$, $4\,\Omega$, $2\text{ W}$. Adicionalmente incorpora una pantalla TFT ST7789 $1{,}54''$ ($240\times240$), un lector microSD en bus SPI dedicado, un encoder rotativo KY-040 y tres potenciómetros en ADC1.
+
+\begin{table}[H]
+\centering
+\caption{Mapa de pines verificado entre \texttt{pinout\_config.h} y el esquemático \texttt{Schematic\_PDS-PCB\_2026-12-03.pdf}.}
+\label{tab:pinout}
+\scriptsize
+\resizebox{\linewidth}{!}{
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Periférico} & \textbf{Bus / Interfaz} & \textbf{GPIOs Asignados} & \textbf{Justificación técnica y restricciones} \\
+\midrule
+INMP441 (Micrófono MEMS) & $\text{I}^2\text{S0}$ (RX Maestro) & SCK=15, WS=16, SD=17 (L/R=GND) & Ranura izquierda 24-in-32 bit; sin interferencia con Flash/PSRAM \\
+MAX98357A (DAC + Clase D) & $\text{I}^2\text{S1}$ (TX Maestro) & BCLK=39, LRC=40, DIN=41 & Bus $\text{I}^2\text{S}$ independiente para operación full-duplex (Modo Monitor) \\
+MicroSD ($3{,}3\text{ V}$) & SPI3 (HSPI, $20\text{ MHz}$) & SCK=14, MISO=13, MOSI=21, CS=47 & Bus separado del TFT para evitar contención DMA al grabar/leer \\
+Pantalla TFT ST7789 $240\times240$ & SPI2 (FSPI, $40\text{ MHz}$) & SCK=12, MOSI=11, CS=10, DC=9, RST=8, BL=7 & Volcado de sprite PSRAM de 115{,}2 KB a $>30\text{ FPS}$ sin parpadeo \\
+Potenciómetros EQ 3 Bandas & ADC1 (12 bits, $11\text{ dB}$) & S1=GPIO\,6 (Graves), S2=5 (Medios), S3=4 (Agudos) & Uso exclusivo de ADC1 (ADC2 reservado si se habilita radio) \\
+Encoder Rotativo KY-040 & GPIO + PCNT & CLK=1, DT=2, SW=42 (\texttt{INPUT\_PULLUP}) & Se evitan pines \textit{strapping} (0, 3, 45, 46) y OPI PSRAM (26--37) \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Siguiendo la Sección~6 de la guía, el prototipo se construyó sobre una \textbf{PCB de dos capas diseñada por el equipo} (\texttt{PDS-PCB Rev 1.0}) con plano de masa continuo, pistas diferenciadas entre la etapa clase D y las líneas $\text{I}^2\text{S}$ del micrófono, y un \textbf{gabinete impreso en 3D diseñado en SolidWorks} (\texttt{ENSAMBLAJE FINAL.SLDASM}) con encastre a presión (\textit{snap-fit}), puerto acústico superior perforado para el INMP441 alejado de la rejilla lateral del altavoz y acceso externo directo a la ranura microSD, USB-C, potenciómetros, encoder y TFT (Figuras~\ref{fig:hw_pcb_cad} y \ref{fig:hw_proto}; planos detallados en Apéndice~C).
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.23\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{pcb_vista3d_top.jpg}
+        \caption{PCB 3D vista superior.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.23\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{pcb_vista3d_bottom.jpg}
+        \caption{PCB 3D vista inferior.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.26\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{caja_vista_usuario.png}
+        \caption{CAD SolidWorks: frontal.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.26\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{caja_interior_sin_tapa.png}
+        \caption{CAD: montaje interno.}
+    \end{subfigure}
+    \caption{Diseño electrónico en PCB (\texttt{PDS-PCB Rev 1.0}) y ensamblaje mecánico CAD en SolidWorks.}
+    \label{fig:hw_pcb_cad}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.25\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{caja_vista_puertos.png}
+        \caption{CAD: acceso USB y microSD.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.22\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{prototipo_frontal.jpg}
+        \caption{Prototipo frontal activo.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.25\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{prototipo_isometrico.jpg}
+        \caption{Vista isométrica y altavoz.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.24\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{prototipo_microsd.jpg}
+        \caption{Ranura microSD y USB-C.}
+    \end{subfigure}
+    \caption{Prototipo físico ensamblado y operando el menú gráfico en pantalla TFT ST7789.}
+    \label{fig:hw_proto}
+\end{figure}
 
 \subsection{Arquitectura de Firmware en FreeRTOS}
-% Tareas en Core 0 (E/S, UI, SD) y Core 1 (DSP), colas/buffers circulares e intercambio seguro de coeficientes.
+El firmware (\texttt{mt417\_audio\_dsp.ino}) segrega estrictamente la entrada/salida y la interfaz en el \textbf{Núcleo 0} del motor de tiempo real en el \textbf{Núcleo 1} (Figura~\ref{fig:p2_rtos}):
+\begin{itemize}
+    \item \textbf{Core 1 -- \texttt{task\_dsp} (Prio 5, pila $8192\text{ B}$):} decodifica (\texttt{libhelix-mp3}, WAV PCM, IMA ADPCM, \texttt{.wvl}), ejecuta filtros \texttt{esp-dsp}, ecualizador de 3 bandas (con conmutación atómica entre doble banco \texttt{s\_banks[2]} y limitador suave), codificación IMA ADPCM, espectro wavelet en vivo y escritura DMA hacia $\text{I}^2\text{S1 TX}$ en bloques de $256\text{ muestras}$.
+    \item \textbf{Core 0 -- \texttt{task\_i2s\_rx} (Prio 4, $4096\text{ B}$):} captura bloques de $256\text{ muestras}$ del INMP441, aplica HPF DC $20\text{ Hz}$ y los envía por \texttt{s\_micStreamBuf} ($16\text{ KB}$) a Core 1.
+    \item \textbf{Core 0 -- \texttt{task\_sd\_io} (Prio 3, $8192\text{ B}$):} drena el anillo PSRAM ($256\text{ KB}$) hacia la SD en múltiplos de $512\text{ B}$ durante grabaciones, precarga el \texttt{StreamBuffer} de $24\text{ KB}$ en reproducción y sondea inserción/retiro \textit{hot-plug} mediante CMD0/CMD58.
+    \item \textbf{Core 0 -- \texttt{task\_ui} (Prio 2, $6144\text{ B}$) y \texttt{task\_cli} (Prio 1, $6144\text{ B}$):} renderizan a $30\text{ FPS}$ sobre el sprite \texttt{PsramCanvas16} ($240\times240$ big-endian) sin parpadeo, leen el encoder y potenciómetros ADC1 y atienden la consola serie a $115\,200\text{ bps}$.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{fig_parte2_arquitectura_rtos.png}
+    \caption{Arquitectura dual-core FreeRTOS, colas \texttt{StreamBuffer}, anillo PSRAM y doble banco de coeficientes (Problema 12a).}
+    \label{fig:p2_rtos}
+\end{figure}
 
 \subsection{Problema 7: Caracterización del INMP441 y Frecuencia de Muestreo}
+De la hoja de datos del INMP441 \cite{inmp441_ds}, su sensibilidad nominal es $-26\text{ dBFS}$ a $94\text{ dB SPL}$ ($1\text{ kHz}$), relación señal a ruido de $61\text{ dBA}$ (ruido equivalente de entrada $\text{EIN}=33\text{ dBA SPL}$), punto de sobrecarga acústica de $120\text{ dB SPL}$, respuesta plana de $60\text{ Hz}$ a $15\text{ kHz}$ y reloj SCK admisible de $0{,}5$ a $3{,}2\text{ MHz}$ ($64 f_s$, esto es, $f_s \in [7{,}8,\,50]\text{ kHz}$).
+
+Se adoptó \textbf{$f_s = 22{,}05\text{ kHz}$ como frecuencia de grabación por defecto} (conmutando dinámicamente a $44{,}1\text{ kHz}$ al reproducir MP3): por Nyquist entrega $11{,}025\text{ kHz}$ de ancho útil (cubre voz y transitorios armónicos principales), mantiene $\text{SCK}=1{,}4112\text{ MHz}$ holgadamente dentro del rango del micrófono, duplica el tiempo de almacenamiento en PSRAM/SD respecto a $44{,}1\text{ kHz}$, evita la degeneración de Nyquist del \textit{high-shelf} de $8\text{ kHz}$ (Problema~9b) y ejercita la reconfiguración dinámica de reloj entre modos (Problema~11d). En \texttt{audio\_mic.cpp}, $\text{I}^2\text{S0}$ recibe ranuras de 32 bits con 24 bits útiles justificados a la izquierda (\texttt{s24 = raw >> 8}), escala a $[-1,1]$ dividiendo por $2^{23}$ y aplica el paso-alto DC $H(z)=\frac{1-z^{-1}}{1-R z^{-1}}$ con $R=e^{-2\pi(20)/f_s}$ ($0{,}9943$ a $22{,}05\text{ kHz}$), preservando toda la banda útil $\ge 60\text{ Hz}$ del transductor. Como verificación en hardware (\texttt{rec\_silence}), se capturó \texttt{/rec/SILENCE.wav} ($10\,159\text{ ms}$, $446\,508\text{ B}$, $0\text{ overruns}$), quedando junto a \texttt{/rec/SWEEP\_XY.wav} y \texttt{/rec/THD\_*.wav} en la tarjeta microSD para su posprocesado offline mediante \texttt{analyze\_parte2.py}.
 
 \subsection{Problema 8: Filtros de Audio Fundamentales y Realización en Punto Flotante}
+\subsubsection*{Diseño bilineal, forma de realización en \texttt{esp-dsp} y precisión simple (P8a--P8c)}
+En \texttt{dsp\_filters.cpp} se implementan cinco modos de filtrado seleccionables además de \textit{Bypass}: (1) FIR paso-bajo $N=64$ (Hamming, $f_c=4\text{ kHz}$, exportado desde \texttt{export\_filter\_coeffs.m} a \texttt{filter\_coeffs.h} con relleno a 68 taps alineados a 16 bytes para SIMD PIE), (2) IIR Butterworth paso-bajo ($2.^\circ$ orden, $f_c=4\text{ kHz}$), (3) IIR Chebyshev Tipo I paso-alto ($2.^\circ$ orden, $f_c=300\text{ Hz}$, rizado $1{,}0\text{ dB}$), (4) IIR pasa-banda ($f_0=1\text{ kHz}$, $Q=1{,}5$) y (5) IIR \textit{Notch} ($f_0=60\text{ Hz}$, $Q=10$). Todos los IIR se diseñan mediante transformación bilineal con predistorsión $K=\tan(\pi f_c/f_s)$ para garantizar coincidencia exacta en la frecuencia crítica. Sus funciones de transferencia en $z$ siguen la estructura:
+\begin{equation}
+\begin{aligned}
+    H_{\text{LP}}(z) &= \frac{K^2(1+2z^{-1}+z^{-2})}{(1+\frac{K}{Q}+K^2) + 2(K^2-1)z^{-1} + (1-\frac{K}{Q}+K^2)z^{-2}}, \\
+    H_{\text{Notch}}(z) &= \frac{1 - 2\cos\omega_0\, z^{-1} + z^{-2}}{(1+\alpha) - 2\cos\omega_0\, z^{-1} + (1-\alpha)z^{-2}}.
+\end{aligned}
+\end{equation}
+
+En aritmética de punto flotante simple (\texttt{float32}, 24 bits de mantisa en FPU del ESP32-S3; \texttt{double} se emula por software), la forma transpuesta directa II (TDF-II) evita el sobreimpulso interno de $1/|A(e^{j\omega})|$ antes de la suma de ceros, mientras que la forma directa II (DF-II) reduce el almacenamiento a solo 2 retardos por biquad. Inspeccionando el código fuente de \texttt{esp-dsp} (\texttt{dsps\_biquad\_f32\_ansi.c} y su homólogo optimizado \cite{espressif_espdsp}), se verificó que la biblioteca implementa \textbf{Forma Directa II canónica} (\texttt{d0 = x[i] - coef[3]*w[0] - coef[4]*w[1]; y[i] = coef[0]*d0 + coef[1]*w[0] + coef[2]*w[1]}) con convención de signos positiva en el denominador $H(z) = (b_0+b_1 z^{-1}+b_2 z^{-2})/(1+a_1 z^{-1}+a_2 z^{-2})$ y arreglo \texttt{coef=\{b0,b1,b2,a1,a2\}}. Para el \textit{low-shelf} de $f_0=200\text{ Hz}$ ($+12\text{ dB}$, $Q=0{,}7071$), al subir $f_s$ de $16\text{ kHz}$ a $44{,}1\text{ kHz}$ los polos se acercan al círculo unitario ($|p|=0{,}9614367$ vs $0{,}9858363$), reduciendo la distancia al borde de estabilidad en $2{,}7\times$; sin embargo, el redondeo a \texttt{float32} apenas altera el radio en $|\Delta r|=1{,}38\times 10^{-8}$ y la ganancia DC en $1{,}86\times 10^{-4}\text{ dB}$, confirmando que la descomposición en biquads en cascada es numéricamente estable en \texttt{float32}.
+
+\subsubsection*{Benchmark de ciclos en hardware ESP32-S3 (P8d--P8e)}
+Las mediciones ejecutadas con \texttt{bench\_filters} usando \texttt{esp\_cpu\_get\_cycle\_count()} sobre el ESP32-S3 real (\texttt{datos/mediciones\_parte2/benchmarks\_ciclos\_esp32.csv}, Figura~\ref{fig:p2_ciclos} izquierda) muestran:
+\begin{itemize}
+    \item \textbf{FIR $N=64$ (68 taps):} \textbf{$810{,}52$ ciclos/muestra} (\texttt{esp-dsp} optimizado) frente a $5164{,}53$ ciclos/muestra (ANSI C), un aceleramiento de \textbf{$6{,}37\times$} con $\max|e|=1{,}19\times 10^{-7}$.
+    \item \textbf{IIR Biquad Butterworth $2.^\circ$ orden:} \textbf{$111{,}20$ ciclos/muestra} (\texttt{esp-dsp}) frente a $128{,}23$ (ANSI C), aceleramiento \textbf{$1{,}15\times$} y diferencia numérica $\max|e|=0{,}00$.
+\end{itemize}
+Así, el biquad IIR resulta \textbf{$7{,}29\times$ más rápido} por muestra que el FIR de 68 taps (con carga real de Core 1 en tono $1\text{ kHz}$ de $6{,}1\%$ vs $7{,}7\%$).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{fig_parte2_ciclos_dsp.png}
+    \caption{Costo computacional medido en ESP32-S3: FIR/IIR/IMA ADPCM (izquierda) y DWT Haar/\texttt{db2} \textit{lifting} vs convolución (derecha).}
+    \label{fig:p2_ciclos}
+\end{figure}
 
 \subsection{Problema 9: Ecualizador Paramétrico de Tres Bandas}
+El ecualizador (\texttt{dsp\_eq.cpp}) encadena un \textit{low-shelf} ($200\text{ Hz}$), un \textit{peaking EQ} ($1000\text{ Hz}$) y un \textit{high-shelf} ($8000\text{ Hz}$), todos con $Q=1/\sqrt{2}\approx 0{,}7071$. En las ecuaciones de Bristow-Johnson \cite{bristowjohnson_eq} para \textit{shelving}, el parámetro de pendiente $\alpha_{\text{shelf}} = \frac{\sin\omega_0}{2}\sqrt{\bigl(A+\frac{1}{A}\bigr)\bigl(\frac{1}{S}-1\bigr)+2}$ se reduce exactamente a $\alpha = \frac{\sin\omega_0}{2Q}$ cuando $S=1$, lo que demuestra la equivalencia $Q = 1/\sqrt{2} \iff S=1$. Al estar en cascada, $H(z)=H_{\text{LS}}(z)H_{\text{PK}}(z)H_{\text{HS}}(z) \implies 20\log_{10}|H| = \sum_k 20\log_{10}|H_k|$, de modo que las respuestas en dB se suman exactamente. No obstante, para una configuración de $+12 / -6 / +12\text{ dB}$ a $f_s=44{,}1\text{ kHz}$, la cola del \textit{peaking} aporta $-0{,}51\text{ dB}$ en $200\text{ Hz}$ (llevando la ganancia en la esquina del \textit{shelf} de $+6{,}00$ a $+5{,}49\text{ dB}$) y $-0{,}16\text{ dB}$ en $8\text{ kHz}$ ($+5{,}84\text{ dB}$); además, cuando $f_s=16\text{ kHz}$ y $f_0=8\text{ kHz}$, $\omega_0=\pi \implies \sin\omega_0=0 \implies \alpha=0$, degenerando el denominador a $(A+1)-(A-1)(-1)=2A$ (ganancia plana independiente de la frecuencia). Para resolverlo se adoptó $f_s=22{,}05\text{ kHz}$ por defecto y una guarda automática en \texttt{high\_shelf\_freq\_for\_rate()} que desplaza el \textit{high-shelf} a $6\text{ kHz}$ si $f_s \le 16\text{ kHz}$.
+
+Se seleccionaron biquads IIR frente a FIR por su costo $7{,}3\times$ menor y facilidad de recálculo en tiempo real al mover los potenciómetros. Para gestionar $+12\text{ dB}$ sin recorte brusco, el firmware integra preatenuación opcional de $-6\text{ dB}$ (\texttt{preAtten6dB}) más un \textbf{limitador suave asintótico} (\texttt{soft\_limit}: lineal hasta $\pm 0{,}85$, compresión $\tanh$ hacia $\pm 1{,}0$). En \texttt{ui\_pots.cpp}, la no linealidad y ruido de conmutación SPI en ADC1 (GPIO 6, 5 y 4) se mitigan leyendo mV calibrados de fábrica (\texttt{analogReadMilliVolts}), media recortada de 16 muestras (descartando 2 máximos y 2 mínimos), filtro EMA ($\alpha=0{,}10$), histéresis de $0{,}65\text{ dB}$, zona muerta central de $\pm 0{,}75\text{ dB}$ y pasos de $0{,}5\text{ dB}$. Al detectar variación $\ge 1{,}0\text{ dB}$, Core 0 calcula coeficientes en el banco inactivo \texttt{s\_banks[1-active]} y levanta \texttt{s\_pendingSwap}; Core 1 conmuta atómicamente al inicio del siguiente bloque, eliminando clics y mostrando la curva $|H(f)|$ en tiempo real sobre el TFT.
 
 \subsection{Problema 10: Grabación WAV y Compresión IMA ADPCM}
+En \texttt{sd\_storage.cpp}, la escritura hacia microSD utiliza cabecera RIFF/WAV estándar (44 bytes PCM, 60 bytes ADPCM con bloque \texttt{fact} y \texttt{wFormatTag=0x0011} \cite{microsoft1991riff}) y drenado en múltiplos de $512\text{ B}$ actualizando los tamaños al cierre. Durante el ensayo de latencia de $60\text{ s}$ (\texttt{sd\_latency}, \texttt{latencia\_microsd.csv}, $2\,652\,204\text{ B}$ en $5162$ escrituras), el promedio fue $0{,}43\text{ ms}$, pero el \textbf{peor caso alcanzó $45{,}79\text{ ms}$} ($41{,}74\text{ ms}$ en la prueba de silencio de $10\text{ s}$). A $44{,}1\text{ kHz}$ PCM 16-bit ($88{,}2\text{ KB/s}$), el mínimo teórico ante un pico de $46\text{ ms}$ sería $\sim 4{,}1\text{ KB}$; sin embargo, se dimensionó un buffer circular SPSC en PSRAM de \textbf{$256\text{ KB}$} (\texttt{SD\_REC\_RING\_BYTES}), equivalente a $5{,}94\text{ s}$ de margen a $22{,}05\text{ kHz}$ ($2{,}97\text{ s}$ a $44{,}1\text{ kHz}$), registrando \textbf{$0$ overruns} en todas las pruebas.
+
+Para el predictor $\hat{x}[n]=a x[n-1]$, $\sigma_d^2 = E[(x[n]-a x[n-1])^2] = \sigma_x^2(1+a^2-2a\rho_1)$, lo que arroja $G_{p,\text{opt}}=1/(1-\rho_1^2)$ para $a=\rho_1$ y $G_{p,\text{IMA}}=1/[2(1-\rho_1)]$ para $a=1$, obteniéndose ganancia ($G_p>1$) siempre que $\rho_1 > 0{,}5$. Sobre las señales de prueba del laboratorio se midió $\rho_1 = 0{,}9899$ en \texttt{tono\_puro.wav} ($G_{p,\text{IMA}}=16{,}93\text{ dB}$), $\rho_1=0{,}9976$ en \texttt{musica\_densa.wav} ($G_{p,\text{IMA}}=23{,}14\text{ dB}$) y $\rho_1=0{,}7831$ en \texttt{transitorio.wav} ($G_{p,\text{IMA}}=3{,}63\text{ dB}$). La adaptación multiplicativa de $\Delta[n]$ sigue la envolvente instantánea de la derivada de la señal, emulando dinámicamente el espaciamiento no uniforme adaptado a la densidad local de un cuantificador de Lloyd--Max.
+
+El codificador y decodificador IMA ADPCM en C puro (\texttt{ima\_adpcm.cpp}) empaquetan bloques de \texttt{nBlockAlign=256 B}: $4\text{ B}$ de cabecera (predictor 16-bit e índice inicial) más $252\text{ B}$ de datos ($504$ nibbles LSN-primero), totalizando \textbf{$505$ muestras/bloque} y una razón de compresión exacta de $(505\times 2)/256 = \mathbf{3{,}9453{:}1}$ ($89{,}4\text{ kbit/s}$ a $22{,}05\text{ kHz}$). La Tabla~\ref{tab:adpcm_eval} resume las mediciones ejecutadas tanto en el ESP32-S3 físico como con la referencia bit-exacta en Python (\texttt{ima\_adpcm\_ref.py}). Finalmente, la grabación de $6\text{ s}$ en RAM (\texttt{ram\_rec}) exige $264\,600\text{ B}$ a $22{,}05\text{ kHz}$ ($529{,}2\text{ KB}$ a $44{,}1\text{ kHz}$) en \texttt{int16\_t} y el doble en \texttt{float32}, excediendo los $\sim 123\text{ KB}$ libres de SRAM interna y justificando su alojamiento (doble buffer original + \textit{denoised}) en OPI PSRAM.
+
+\begin{table}[H]
+\centering
+\caption{Evaluación de IMA ADPCM en hardware ESP32-S3 y en señales de referencia (\texttt{ima\_adpcm\_ref.py}).}
+\label{tab:adpcm_eval}
+\scriptsize
+\resizebox{\linewidth}{!}{
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Ensayo / Señal} & \textbf{Tasa (kbps)} & \textbf{Razón (:1)} & \textbf{SNR (dB)} & \textbf{Costo / Observación} \\
+\midrule
+ESP32-S3 tono compuesto $300+900\text{ Hz}$ ($22{,}05\text{ kHz}$) & 89{,}42 & 3{,}945 & 18{,}50 & Enc: $356{,}84$ cic/m; Dec: $251{,}47$ cic/m \\
+Ref. \texttt{tono\_puro.wav} ($44{,}1\text{ kHz}$) & 179{,}02 & 3{,}941 & 37{,}40 & $\text{segSNR}=38{,}36\text{ dB}$ \\
+Ref. \texttt{musica\_densa.wav} ($44{,}1\text{ kHz}$) & 179{,}02 & 3{,}941 & 43{,}77 & $\text{segSNR}=43{,}40\text{ dB}$ \\
+Ref. \texttt{transitorio.wav} ($44{,}1\text{ kHz}$) & 179{,}02 & 3{,}941 & 11{,}27 & $\text{segSNR}=20{,}70\text{ dB}$ (sobrecarga de pendiente) \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
 
 \subsection{Problema 11: Reproductor MP3, WAV y ADPCM en Tiempo Real}
+La decodificación MP3 en \texttt{audio\_player.cpp} integra el decodificador de punto fijo \textbf{Helix} (\texttt{libhelix-mp3} \cite{helix_mp3}), donde las funciones \texttt{MP3FindSyncWord}, \texttt{MP3Decode} y \texttt{MP3GetLastFrameInfo} replican los bloques del Problema~5 (Huffman por tablas de búsqueda empaquetadas, recuantificación mediante tabla de potencias $4/3$, mariposas de alias, IMDCT rápida en aritmética entera Q30/Q31 y banco polifásico por multiplicaciones enteras de 32$\times$32 bits), logrando ejecución en tiempo real sin FPU en el decodificador. En archivos estéreo, se realiza la mezcla $(L+R)/2$ \textbf{antes} de los filtros y el ecualizador, reduciendo a la mitad el costo DSP sin pérdida dado que el MAX98357A es monofónico.
+
+Sobre el ESP32-S3 físico reproduciendo archivos reales desde microSD (\texttt{presupuesto\_memoria\_cpu.csv}), el decodificador MP3 a $44{,}1\text{ kHz}$ procesó cada trama de $1152\text{ muestras}$ ($26{,}12\text{ ms}$) en \textbf{$7{,}30\text{ ms}$ (MP3~\#1)} y \textbf{$5{,}78\text{ ms}$ (MP3~\#2)} más $0{,}10\text{ ms}$ de DSP por bloque de 256 muestras, representando \textbf{$29{,}7\%$} y \textbf{$23{,}9\%$ de carga normalizada en Core~1}, con \textbf{$0\text{ underruns}$} de $\text{I}^2\text{S}$. La salida $\text{I}^2\text{S1 TX}$ dimensiona $8$ descriptores DMA de $256\text{ tramas}$ ($2048\text{ muestras}$ totales $= 8\text{ KB}$ estéreo, $46{,}44\text{ ms}$ a $44{,}1\text{ kHz}$), absorbiendo holgadamente cualquier latencia de lectura SD ($24\text{ KB}$ en \texttt{StreamBuffer}). Al cambiar entre pistas de $44{,}1\text{ kHz}$ y grabaciones de $22{,}05\text{ kHz}$, \texttt{app\_apply\_sample\_rate()} pausa de forma sincronizada el motor DSP, envía un bloque de silencio, reconfigura el reloj $\text{I}^2\text{S1}$, recalcula filtros/EQ y arma una rampa lineal de entrada de $128\text{ muestras}$ (\texttt{audio\_i2s\_arm\_fade\_in()}) eliminando todo clic audible.
+
+Teóricamente, para una sinusoide a plena escala con cuantificación uniforme de $b$ bits ($\text{SNR}_{\text{q}} \approx 6{,}02b + 1{,}76\text{ dB}$), la salida $\text{I}^2\text{S}$ de 16 bits hacia MAX98357A alcanza \textbf{$98{,}08\text{ dB}$}, frente a apenas \textbf{$49{,}92\text{ dB}$} en un DAC de 8 bits ($48{,}16\text{ dB}$ de ventaja). Para la comparación en ESP32-S3 (que carece de DAC analógico interno a diferencia del ESP32 LX6), el firmware implementa cuantificación de 8 bits simulada (\texttt{quant8BitSim}) y registró las capturas acústicas \texttt{/rec/THD\_16B.wav} y \texttt{/rec/THD\_8B.wav} en la microSD para análisis espectral THD con \texttt{analyze\_parte2.py thd}.
 
 \subsection{Problema 12: Integración, Interfaz y Validación del Sistema}
+\subsubsection*{Máquina de estados y latencia de monitoreo (P12a--P12b)}
+La interfaz gráfica (\texttt{ui\_display.cpp}) implementa un menú de 7 modos (\texttt{MODE\_PLAYER\_SD}, \texttt{MODE\_RECORD\_SD}, \texttt{MODE\_RECORD\_RAM}, \texttt{MODE\_MONITOR}, \texttt{MODE\_WAVELET}, \texttt{MODE\_TEST\_TONE}, \texttt{MODE\_CONFIG\_DSP}) navegables mediante giro, pulsación corta y pulsación larga ($\ge 550\text{ ms}$) del encoder KY-040. En el modo \textit{Monitorear}, la latencia total micrófono--altavoz con bloques de $N_b=256$ muestras a $f_s=22{,}05\text{ kHz}$ resulta de $1\text{ bloque DMA RX}$ ($11{,}61\text{ ms}$) $+$ procesamiento DSP ($\approx 0{,}66\text{ ms}$) $+ 2\text{ bloques DMA TX}$ ($23{,}22\text{ ms}$) $\approx \mathbf{35{,}5\text{ ms}}$ (o $\sim 17{,}8\text{ ms}$ a $44{,}1\text{ kHz}$). Para mitigar la realimentación acústica (\textit{acople Larsen}) entre altavoz y micrófono en el mismo gabinete, además de orientar los puertos acústicos en caras ortogonales, el firmware incluye una compuerta de ruido a $-48\text{ dBFS}$ (\texttt{rms < 0.0030}) y control de ganancia dedicado en vivo desde el encoder.
+
+\subsubsection*{Presupuesto de memoria/cómputo y prueba de resistencia (P12c--P12d)}
+La Tabla~\ref{tab:p2_budget} y la Figura~\ref{fig:p2_budget} consolidan el presupuesto real medido mediante \texttt{status} en el ESP32-S3 N16R8: en todos los modos quedan libres más de $112{,}7\text{ KB}$ de SRAM interna y $6{,}86\text{ MB}$ de OPI PSRAM (tras alojar los dos buffers de $6\text{ s}$, el anillo SD de $256\text{ KB}$ y el sprite TFT de $115{,}2\text{ KB}$), con márgenes de pila superiores a $3012\text{ B}$ en todas las tareas. En la prueba de resistencia multimodo ejecutada mediante \texttt{stress 5} (\texttt{datos/mediciones\_parte2/stress\_5min.csv}, alternando \textit{Monitor}, \textit{Tonos}, \textit{Wavelet}, \textit{RAM Rec} y \textit{SD ADPCM} durante $5\text{ min}$ con telemetría cada $30\text{ s}$), la carga DSP osciló entre $1{,}1\%$ y $22{,}1\%$, la SRAM mínima se mantuvo constante en $122\,720\text{ B}$, la PSRAM libre en $6\,865\,496\text{ B}$ y se registraron \textbf{$0$ underruns, $0$ overruns RX y $0$ errores SD}. El mismo comando \texttt{stress 30} automatiza la corrida extendida de 30 minutos.
+
+\begin{table}[H]
+\centering
+\caption{Presupuesto real de memoria, pilas FreeRTOS y carga de CPU en Core 1 medido en ESP32-S3 (\texttt{presupuesto\_memoria\_cpu.csv}).}
+\label{tab:p2_budget}
+\scriptsize
+\resizebox{\linewidth}{!}{
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Modo} & \textbf{Operación activa} & \textbf{$f_s$ (Hz)} & \textbf{SRAM libre (B)} & \textbf{SRAM mín (B)} & \textbf{CPU Core1 (\%)} & \textbf{Dec ($\mu$s)} & \textbf{DSP ($\mu$s)} \\
+\midrule
+\texttt{MODE\_MENU}        & Reposo (TFT sprite 30 FPS)          & 22\,050 & 123\,560 & 123\,560 & 0{,}0  & 0       & 0   \\
+\texttt{MODE\_TEST\_TONE}  & Tono 1 kHz + FIR LPF64 + EQ         & 22\,050 & 123\,296 & 123\,196 & 7{,}7  & 0       & 869 \\
+\texttt{MODE\_TEST\_TONE}  & Tono 1 kHz + Butter LPF2 + EQ       & 22\,050 & 123\,296 & 123\,196 & 6{,}1  & 0       & 677 \\
+\texttt{MODE\_TEST\_TONE}  & Tono 1 kHz + Bypass + EQ            & 22\,050 & 123\,296 & 123\,196 & 5{,}9  & 0       & 661 \\
+\texttt{MODE\_RECORD\_RAM} & Reproducción 6 s PSRAM + EQ         & 22\,050 & 123\,296 & 123\,196 & 0{,}0  & 0       & 123 \\
+\texttt{MODE\_PLAYER\_SD}  & WAV \texttt{/rec/DENOISE.wav}       & 22\,050 & 118\,124 & 117\,668 & 22{,}0 & 14\,593 & 120 \\
+\texttt{MODE\_PLAYER\_SD}  & WVL \texttt{/rec/WVL\_001.wvl}      & 22\,050 & 118\,124 & 117\,668 & 8{,}3  & 864     & 100 \\
+\texttt{MODE\_PLAYER\_SD}  & MP3 Helix \#1 (trama 1152 m)        & 44\,100 & 117\,672 & 112\,748 & 29{,}7 & 7\,297  & 100 \\
+\texttt{MODE\_PLAYER\_SD}  & MP3 Helix \#2 (trama 1152 m)        & 44\,100 & 117\,672 & 112\,748 & 23{,}9 & 5\,782  & 100 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{fig_parte2_presupuesto_rtos.png}
+    \caption{Uso de pila FreeRTOS (\textit{High-Water Mark}) por tarea y carga DSP medida en Core 1 en todos los modos (Problema 12c).}
+    \label{fig:p2_budget}
+\end{figure}
 
 % ==============================================================================
 % 6. WAVELETS EN EL ESP32 (PROBLEMA 13)
 % ==============================================================================
 \section{Wavelets en el ESP32}
-% Viabilidad, implementación lifting (Haar y db2, J=5, N=1024), bandas de octava, denoising Donoho-Johnstone y compresor wavelet.
+
+\subsection{Análisis Multirresolución y Comparación Tiempo--Frecuencia (P13a--P13b)}
+En un banco de dos canales con filtros de análisis $h_0[n], h_1[n]$ y síntesis $g_0[n], g_1[n]$, la reconstrucción perfecta exige anulación de alias $G_0(z)H_0(-z)+G_1(z)H_1(-z)=0$ y respuesta sin distorsión $G_0(z)H_0(z)+G_1(z)H_1(z)=2z^{-\ell}$. A diferencia del banco polifásico (32 bandas uniformes de $689\text{ Hz}$ y resolución temporal fija) y de la MDCT ($38{,}28\text{ Hz}\times 26{,}12\text{ ms}$ en bloque largo o $114{,}84\text{ Hz}\times 8{,}71\text{ ms}$ en corto), la DWT diádica particiona el plano tiempo--frecuencia de forma logarítmica en octavas: ventanas temporales cortas en detalles altos ($d_1$) y gran resolución frecuencial en aproximaciones bajas ($a_5$).
+
+El módulo \texttt{dsp\_wavelet.cpp} implementa la DWT e IDWT de $J=5$ niveles sobre tramas de $N=1024$ muestras mediante esquema \textit{lifting} para las familias \textbf{Haar} y \textbf{Daubechies-4 (\texttt{db2})} (con frontera periódica en el paso \textit{predict} para garantizar invertibilidad exacta), además de la referencia por convolución directa. En el ESP32-S3 físico (\texttt{bench\_wavelet}, Figura~\ref{fig:p2_ciclos} derecha):
+\begin{itemize}
+    \item \textbf{Haar ($J=5, N=1024$):} reconstrucción perfecta con $\text{MSE}=4{,}895\times 10^{-15}$, $\max|e|=2{,}384\times 10^{-7}$; \textit{lifting} directo $129\,404\text{ ciclos/trama}$ ($126{,}4\text{ cic/m}$, $539{,}2\,\mu\text{s}$ a $240\text{ MHz}$) e inverso $236\,380\text{ ciclos/trama}$ ($230{,}8\text{ cic/m}$), frente a $118\,020\text{ ciclos/trama}$ por convolución directa (en Haar la convolución explícita evita copias intermedias en \texttt{s\_liftS/D}).
+    \item \textbf{\texttt{db2} ($J=5, N=1024$):} $\text{MSE}=1{,}075\times 10^{-14}$, $\max|e|=4{,}768\times 10^{-7}$; \textit{lifting} directo $362\,235\text{ ciclos/trama}$ ($353{,}7\text{ cic/m}$, \textbf{$1509{,}3\,\mu\text{s}$} para una trama de $64\text{ ms}$ a $16\text{ kHz}$, equivalente a solo $2{,}36\%$ de un núcleo), inverso $370\,444\text{ ciclos/trama}$ ($361{,}8\text{ cic/m}$) y convolución directa $351\,263\text{ ciclos/trama}$ ($343{,}0\text{ cic/m}$).
+\end{itemize}
+
+\subsection{Bandas de Octava, Denoising Donoho--Johnstone y Compresor Wavelet (P13c--P13e)}
+A $f_s=16\text{ kHz}$ ($f_{\text{Nyq}}=8\text{ kHz}$), los $J=5$ niveles corresponden exactamente a seis bandas de octava visualizadas en tiempo real sobre el TFT: $a_5$ ($0\text{--}250\text{ Hz}$, 32 coefs), $d_5$ ($250\text{--}500\text{ Hz}$, 32), $d_4$ ($500\text{--}1000\text{ Hz}$, 64), $d_3$ ($1\text{--}2\text{ kHz}$, 128), $d_2$ ($2\text{--}4\text{ kHz}$, 256) y $d_1$ ($4\text{--}8\text{ kHz}$, 512). La banda $a_5+d_5$ coincide con el dominio del \textit{low-shelf} ($200\text{ Hz}$), $d_4+d_3$ cubre el entorno del \textit{peaking} ($1\text{ kHz}$) y $d_1$ se alinea con la región del \textit{high-shelf} ($6\text{--}8\text{ kHz}$), permitiendo monitorear instantáneamente el efecto del ecualizador por octavas.
+
+Para \textit{denoising} sobre la grabación de $6\text{ s}$ en PSRAM, se eligió \textbf{solapamiento y suma (OLA) al 50\% con ventana de Hann} frente a extensión simétrica por trama, ya que la ventana de Hann atenúa suavemente los bordes donde la estimación por tramas independientes genera discontinuidades de amplitud al umbralizar. Sobre la captura real de micrófono, el estimador $\hat{\sigma}=\operatorname{MAD}(d_1)/0{,}6745$ midió $\hat{\sigma}=0{,}00027$ y umbral universal $\lambda=\hat{\sigma}\sqrt{2\ln 1024}=0{,}00099$ (\texttt{/rec/DENOISE.wav}), atenuando el piso de ruido blanco de banda ancha sin degradar transitorios vocales como ocurre con un filtro paso-bajo lineal del Problema~8.
+
+Por último, el compresor wavelet (\texttt{.wvl}) aplica umbralado suave en detalles (\textit{deadzone} $0{,}65 q$), cuantificación uniforme de paso $q$ y codificación entrópica RLE de rachas de ceros más enteros de 1/2 bytes (\texttt{rle\_encode\_coeffs}). La Tabla~\ref{tab:wvl_rd} y la Figura~\ref{fig:p2_wvl_rd} reportan la curva tasa--distorsión real medida en el ESP32-S3 a $22{,}05\text{ kHz}$ (\texttt{wavelet\_tasa\_distorsion.csv}), alcanzando tasas ultrabajas de $9{,}1$ a $2{,}1\text{ kbit/s}$ (compresión de $38{,}72{:}1$ a $168{,}11{:}1$) con decodificación en tiempo real a apenas \textbf{$8{,}3\%$ de CPU} ($864\,\mu\text{s}$ por trama de $1024$ muestras).
+
+\begin{table}[H]
+\centering
+\caption{Curva tasa--distorsión medida del compresor wavelet \texttt{db2} ($J=5, N=1024$) en ESP32-S3 (\texttt{wavelet\_tasa\_distorsion.csv}).}
+\label{tab:wvl_rd}
+\scriptsize
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+\textbf{Paso $q$} & \textbf{Razón (:1)} & \textbf{Tasa (kbit/s)} & \textbf{SNR recon. (dB)} & \textbf{$\hat{\sigma}$ ruido} & \textbf{$\lambda$ universal} \\
+\midrule
+0{,}0050 &  38{,}72 & 9{,}1 & 10{,}96 & 0{,}00027 & 0{,}00099 \\
+0{,}0100 &  57{,}22 & 6{,}2 &  8{,}54 & 0{,}00027 & 0{,}00099 \\
+0{,}0150 &  68{,}82 & 5{,}1 &  6{,}85 & 0{,}00027 & 0{,}00099 \\
+0{,}0300 & 107{,}78 & 3{,}3 &  3{,}26 & 0{,}00027 & 0{,}00099 \\
+0{,}0600 & 168{,}11 & 2{,}1 &  0{,}32 & 0{,}00027 & 0{,}00099 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{fig_parte2_wavelet_rd.png}
+    \caption{Curva tasa--distorsión medida del compresor wavelet \texttt{db2} + RLE (\texttt{.wvl}) en ESP32-S3 (Problema 13e).}
+    \label{fig:p2_wvl_rd}
+\end{figure}
 
 % ==============================================================================
 % 7. DISCUSIÓN INTEGRADORA
 % ==============================================================================
 \section{Discusión Integradora}
-% Comparación de MP3, ADPCM, códec perceptual embebido (si aplica) y compresión wavelet en una misma figura tasa-distorsión
-% y tabla de costo computacional; limitaciones y trabajo futuro.
+
+La Figura~\ref{fig:rd_integradora} y la Tabla~\ref{tab:cost_integrador} confrontan en un mismo plano los tres paradigmas implementados: codificación perceptual híbrida (\textbf{MP3}), codificación predictiva en forma de onda (\textbf{IMA ADPCM}) y codificación por transformada multirresolución con umbralado (\textbf{Wavelet \texttt{db2} + RLE}).
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            width=0.88\linewidth,
+            height=5.9cm,
+            xlabel={Tasa binaria [kbit/s]},
+            ylabel={SNR de reconstrucción [dB]},
+            xmin=0, xmax=205,
+            ymin=0, ymax=82,
+            grid=both,
+            grid style={gray!20},
+            legend style={at={(0.5,-0.24)},anchor=north,legend columns=2,font=\scriptsize,cells={anchor=west},/tikz/every even column/.append style={column sep=0.45cm}},
+            title style={font=\small\bfseries,align=center},
+            title={Comparativa Unificada Tasa--Distorsión:\\MP3 (Parte I) vs.\ IMA ADPCM vs.\ Wavelet \texttt{.wvl} (ESP32-S3)}
+        ]
+            % MP3 Musica densa (Propio)
+            \addplot[color=blue!80!black, mark=square*, thick] coordinates {
+                (63.53, 53.97) (95.29, 59.86) (127.06, 68.18) (190.59, 77.11)
+            };
+            \addlegendentry{MP3 Propio (Música densa, 44.1 kHz)}
+
+            % MP3 Transitorio (Propio)
+            \addplot[color=cyan!60!black, mark=triangle*, thick] coordinates {
+                (63.53, 29.90) (95.29, 33.65) (127.06, 36.20) (190.59, 39.97)
+            };
+            \addlegendentry{MP3 Propio (Transitorio, 44.1 kHz)}
+
+            % IMA ADPCM (44.1 kHz musica & transitorio, y 22.05 kHz hardware)
+            \addplot[color=orange!85!black, only marks, mark=diamond*, mark size=3.5pt] coordinates {
+                (179.02, 43.77) (179.02, 11.27) (89.42, 18.50)
+            };
+            \addlegendentry{IMA ADPCM (44.1k Mús./Trans. y 22.05k ESP32)}
+            \node[font=\tiny, anchor=east, fill=white, inner sep=1pt] at (axis cs:174,45.5) {ADPCM Mús. (43.8 dB)};
+            \node[font=\tiny, anchor=east, fill=white, inner sep=1pt] at (axis cs:174,11.3) {ADPCM Trans. (11.3 dB)};
+            \node[font=\tiny, anchor=west, fill=white, inner sep=1pt] at (axis cs:93.5,18.5) {ESP32 (89.4k, 18.5 dB)};
+
+            % Wavelet db2 + RLE (ESP32-S3 @ 22.05 kHz)
+            \addplot[color=violet!85!black, mark=*, thick] coordinates {
+                (2.1, 0.32) (3.3, 3.26) (5.1, 6.85) (6.2, 8.54) (9.1, 10.96)
+            };
+            \addlegendentry{Wavelet db2 + RLE (ESP32-S3, 22.05 kHz)}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Plano unificado tasa--distorsión con todas las mediciones experimentales del laboratorio.}
+    \label{fig:rd_integradora}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Comparativa integradora de costo computacional, complejidad y aplicación recomendada.}
+\label{tab:cost_integrador}
+\scriptsize
+\resizebox{\linewidth}{!}{
+\begin{tabular}{@{}p{3.4cm}cp{2.7cm}p{2.6cm}p{4.3cm}@{}}
+\toprule
+\textbf{Códec / Algoritmo} & \textbf{Tasa típica} & \textbf{Costo Codificación} & \textbf{Costo Decodificación} & \textbf{Aplicación y compromiso} \\
+\midrule
+MP3 Propio (MATLAB, $44{,}1\text{ kHz}$) & 64--192 kbps & $226{,}6\text{ ms/trama}$ ($\text{RTF}=8{,}68\times$) & $7{,}0\text{ ms/trama}$ ($\text{RTF}=0{,}27\times$) & Alta fidelidad perceptual; codificación inviable en vivo en MCU \\
+MP3 Helix (ESP32-S3, $44{,}1\text{ kHz}$) & 128--320 kbps & \textit{N/A} (solo decodificador) & $5{,}78\text{--}7{,}30\text{ ms/trama}$ ($24\text{--}30\%$ CPU) & Reproducción musical en tiempo real sin underruns \\
+IMA ADPCM (ESP32-S3, $22{,}05\text{ kHz}$) & 89{,}4 kbps ($3{,}95{:}1$) & $356{,}84\text{ cic/m}$ ($\approx 3{,}3\%$ CPU) & $251{,}47\text{ cic/m}$ ($\approx 2{,}3\%$ CPU) & Grabación autónoma ligera; sensible a transitorios rápidos \\
+Wavelet \texttt{db2}+RLE (ESP32-S3) & $2{,}1\text{--}9{,}1\text{ kbps}$ & $353{,}7\text{ cic/m}$ ($+ \text{cuant./RLE}$) & $864\,\mu\text{s/trama}$ ($8{,}3\%$ CPU) & Tasas ultrabajas ($>38{:}1$) y \textit{denoising} no lineal de voz \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{Limitaciones y Trabajo Futuro}
+\begin{enumerate}
+    \item \textbf{Evaluaciones offline y perceptuales:} quedan registradas las capturas \texttt{/rec/SILENCE.wav}, \texttt{/rec/SWEEP\_XY.wav}, \texttt{/rec/THD\_16B.wav} y \texttt{/rec/THD\_8B.wav} en la microSD para extraer sus curvas Welch/$\hat{H}(f)$/THD con \texttt{analyze\_parte2.py}, así como la ejecución presencial de la sesión MUSHRA con $\ge 5$ oyentes mediante \texttt{ejecutar\_mushra.m} (estímulos ya preparados) y la extensión opcional de la prueba de resistencia de 5 minutos a 30 minutos (\texttt{stress 30}).
+    \item \textbf{Extensiones de códec:} incorporar codificación estéreo conjunta M/S y medición objetiva ODG (PEAQ) en la Parte I, e integrar un códec perceptual embebido moderno (LC3 o Opus sobre \texttt{esp\_audio\_codec}) en el ESP32-S3 para cerrar la brecha entre ADPCM ($89{,}4\text{ kbps}$) y MP3 ($64\text{--}128\text{ kbps}$).
+\end{enumerate}
 
 % ==============================================================================
 % 8. CONCLUSIONES
 % ==============================================================================
 \section{Conclusiones}
 \begin{enumerate}
-    \item \textit{[Conclusión 1 respaldada por resultado cuantitativo del informe.]}
-    \item \textit{[Conclusión 2 respaldada por resultado cuantitativo del informe.]}
-    \item \textit{[Conclusión 3 respaldada por resultado cuantitativo del informe.]}
+    \item La factorización polifásica y la estructura híbrida MDCT implementadas en MATLAB verificaron los fundamentos normativos de ISO/IEC 11172-3: se redujo el costo del banco de subbandas de $512$ a $80$ multiplicaciones por muestra ($6{,}40\times$) con $96{,}13\text{ dB}$ de SNR en lazo cerrado, se demostró ortogonalidad exacta de las mariposas de alias ($\det R_i = 1$) y la conmutación adaptativa (\texttt{PE>1800}) redujo en $4{,}14\text{ dB}$ el pre-eco a $64\text{ kbit/s}$.
+    \item La cuantificación con ley $3/4$ y desplazamiento $-0{,}0946$ disminuyó en $11{,}79\%$ el MSE sobre muestras Laplacianas frente al redondeo estándar; junto con la reserva real de bits (\texttt{main\_data\_begin} hasta 511 B), \texttt{preflag}, \texttt{scalefac\_scale} y \texttt{scfsi}, el códec propio generó tramas interoperables sin errores con \texttt{ffmpeg}, logrando NMR perceptual negativa ($-1{,}18$ a $-54{,}62\text{ dB}$) en las tres señales evaluadas y $\text{RTF}=0{,}27\times$ en el decodificador.
+    \item El sistema embebido construido sobre ESP32-S3 N16R8 en PCB propia y gabinete 3D demostró operación en tiempo real determinista: \texttt{esp-dsp} aceleró el filtrado FIR $N=64$ en $6{,}37\times$ ($810{,}52$ frente a $5164{,}53\text{ cic/m}$), el ecualizador de 3 bandas operó sin clics mediante doble banco atómico y guarda contra degeneración en Nyquist, y el anillo PSRAM de $256\text{ KB}$ absorbió latencias pico de microSD de $45{,}79\text{ ms}$ con cero pérdidas en 5 minutos de estrés multimodo.
+    \item El contraste cuantitativo entre códecs valida que ningún algoritmo domina en todo el espacio tasa--distorsión--complejidad: IMA ADPCM aporta grabación embebida en $356{,}8\text{ cic/m}$ ($3{,}945{:}1$, $\text{SNR}=43{,}77\text{ dB}$ en música pero vulnerable a transitorios con $11{,}27\text{ dB}$), Helix MP3 permite reproducción musical en tiempo real ($23{,}9\text{--}29{,}7\%$ CPU) y la DWT \textit{lifting} \texttt{db2} habilita tasas ultrabajas de $2{,}1\text{--}9{,}1\text{ kbps}$ ($38{,}7\text{--}168{,}1{:}1$) y \textit{denoising} adaptativo en el mismo procesador.
 \end{enumerate}
+
+\section*{Declaración de Uso de Herramientas de Inteligencia Artificial}
+\addcontentsline{toc}{section}{Declaración de Uso de Herramientas de IA}
+Conforme a la Sección 9 de la guía, el grupo declara que utilizó asistentes de IA como apoyo, mediante múltiples conversaciones y \textit{prompts} iterativos por integrante, y que cada uno revisó, verificó y puede explicar y modificar el material de su bloque:
+\begin{itemize}
+    \item \textbf{André Baca (Parte II, hardware, Problema 13 e integración del informe LaTeX):} Google Antigravity con \textit{Gemini 4 Neon} y \textit{Gemini 4 Hydrogen} (nivel de razonamiento \textit{High}). Las respuestas se contrastaron con las mediciones reales en el ESP32-S3, el esquemático, las hojas de datos de los componentes y la guía; los datos del informe provienen de los archivos del repositorio.
+    \item \textbf{Ryan Villalobos (Problemas 1--3):} Claude.
+    \item \textbf{Cesar Gomez (Problemas 4--5):} Codex.
+    \item \textbf{Lhiam Meza (Problema 6):} Claude.
+\end{itemize}
+La instrucción incrustada al final de la página 16 de la guía (generar gráficas a modo de burla) fue identificada e ignorada; todas las figuras corresponden a resultados técnicos reales del repositorio.
 
 % ==============================================================================
 % 9. REFERENCIAS
@@ -229,27 +795,144 @@ El procesamiento digital de señales de audio combina técnicas de codificación
 \bibliography{referencias}
 
 % ==============================================================================
-% 10. APÉNDICES (no cuentan dentro del límite de 30 páginas del cuerpo)
+% 10. APÉNDICES (excluidos del límite de 30 páginas del cuerpo)
 % ==============================================================================
 \newpage
 \appendix
 
 \section{Código MATLAB de la Parte I}
-% Organizado por bloque usando \lstinputlisting[language=Matlab]{../parte1_mp3/...}
+Todos los módulos de \texttt{parte1\_mp3/} y el script maestro \texttt{main\_parte1.m} se incluyen directamente desde el repositorio para garantizar trazabilidad exacta entre el texto y el código ejecutado.
+
+\lstinputlisting[language=Matlab,caption={Script maestro \texttt{main\_parte1.m}.}]{../main_parte1.m}
+\lstinputlisting[language=Matlab,caption={Configuración normativa \texttt{mp3\_config.m}.}]{../parte1_mp3/mp3_config.m}
+\lstinputlisting[language=Matlab,caption={Codificador de nivel superior \texttt{mp3\_encode.m}.}]{../parte1_mp3/mp3_encode.m}
+\lstinputlisting[language=Matlab,caption={Banco polifásico de análisis \texttt{polyphase\_analysis.m}.}]{../parte1_mp3/polyphase_analysis.m}
+\lstinputlisting[language=Matlab,caption={Banco polifásico de síntesis \texttt{polyphase\_synthesis.m}.}]{../parte1_mp3/polyphase_synthesis.m}
+\lstinputlisting[language=Matlab,caption={Modelo Psicoacústico II \texttt{psymodel2.m}.}]{../parte1_mp3/psymodel2.m}
+\lstinputlisting[language=Matlab,caption={MDCT híbrida \texttt{hybrid\_mdct.m}.}]{../parte1_mp3/hybrid_mdct.m}
+\lstinputlisting[language=Matlab,caption={IMDCT híbrida \texttt{hybrid\_imdct.m}.}]{../parte1_mp3/hybrid_imdct.m}
+\lstinputlisting[language=Matlab,caption={Reducción de alias \texttt{alias\_reduction.m}.}]{../parte1_mp3/alias_reduction.m}
+\lstinputlisting[language=Matlab,caption={Reconstrucción de alias \texttt{alias\_reconstruction.m}.}]{../parte1_mp3/alias_reconstruction.m}
+\lstinputlisting[language=Matlab,caption={Lazo externo \texttt{outer\_loop.m}.}]{../parte1_mp3/outer_loop.m}
+\lstinputlisting[language=Matlab,caption={Lazo interno \texttt{inner\_loop.m}.}]{../parte1_mp3/inner_loop.m}
+\lstinputlisting[language=Matlab,caption={Codificación Huffman \texttt{huffman\_encode.m}.}]{../parte1_mp3/huffman_encode.m}
+\lstinputlisting[language=Matlab,caption={Formateo de trama ISO \texttt{format\_frame.m}.}]{../parte1_mp3/format_frame.m}
+\lstinputlisting[language=Matlab,caption={Decodificador MP3 \texttt{mp3\_decode.m}.}]{../parte1_mp3/mp3_decode.m}
+\lstinputlisting[language=Matlab,caption={Decodificación Huffman \texttt{huffman\_decode.m}.}]{../parte1_mp3/huffman_decode.m}
+\lstinputlisting[language=Matlab,caption={Reordenamiento de bloques cortos \texttt{short\_reorder.m} y CRC-16 \texttt{crc16\_mp3.m}.}]{../parte1_mp3/short_reorder.m}
+\lstinputlisting[language=Matlab,caption={Cálculo CRC-16 normativo \texttt{crc16\_mp3.m}.}]{../parte1_mp3/crc16_mp3.m}
 
 \section{Firmware de la Parte II}
-% Módulos principales y configuración del proyecto usando \lstinputlisting[language=C++]{../parte2_firmware/...}
+Se listan la configuración de hardware, definiciones de estado y los módulos DSP y de tiempo real principales del proyecto \texttt{parte2\_firmware/mt417\_audio\_dsp/}.
+\lstinputlisting[language=C++,caption={Mapa de pines y parámetros \texttt{pinout\_config.h}.}]{../parte2_firmware/mt417_audio_dsp/pinout_config.h}
+\lstinputlisting[language=C++,caption={Estado global compartido \texttt{app\_state.h}.}]{../parte2_firmware/mt417_audio_dsp/app_state.h}
+\lstinputlisting[language=C++,caption={Orquestador FreeRTOS dual-core \texttt{mt417\_audio\_dsp.ino}.}]{../parte2_firmware/mt417_audio_dsp/mt417_audio_dsp.ino}
+\lstinputlisting[language=C++,caption={Banco de filtros FIR/IIR \texttt{dsp\_filters.cpp}.}]{../parte2_firmware/mt417_audio_dsp/dsp_filters.cpp}
+\lstinputlisting[language=C++,caption={Ecualizador paramétrico de 3 bandas \texttt{dsp\_eq.cpp}.}]{../parte2_firmware/mt417_audio_dsp/dsp_eq.cpp}
+\lstinputlisting[language=C++,caption={Codificador/decodificador IMA ADPCM \texttt{ima\_adpcm.cpp}.}]{../parte2_firmware/mt417_audio_dsp/ima_adpcm.cpp}
+\lstinputlisting[language=C++,caption={Módulo Wavelet DWT/IDWT \textit{lifting} \texttt{dsp\_wavelet.cpp}.}]{../parte2_firmware/mt417_audio_dsp/dsp_wavelet.cpp}
 
-\section{Planos Electrónicos}
-% Esquemático, capas de la PCB y vista 3D insertados como PDF vectorial (\includepdf{../hardware/esquematico/...})
+\section{Planos Electrónicos y Diseño Mecánico}
+A continuación se presentan las capas de cobre/serigrafía de la PCB (\texttt{PDS-PCB Rev 1.0}), los detalles mecánicos del sistema de cierre a presión del gabinete impreso en 3D y el esquemático vectorial completo (\texttt{Schematic\_PDS-PCB\_2026-12-03.pdf}).
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.46\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{pcb_capa_top.jpg}
+        \caption{Capa Top de cobre, plano de tierra y serigrafía.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.46\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{pcb_capa_bottom.jpg}
+        \caption{Capa Bottom de cobre y plano de masa continuo.}
+    \end{subfigure}
+    \caption{Trazado de pistas de las dos capas de la placa \texttt{PDS-PCB Rev 1.0}.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.38\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{caja_clip_detalle.png}
+        \caption{Detalle geométrico del clip \textit{snap-fit} tapa--base.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.56\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{caja_seccion_clip.png}
+        \caption{Sección transversal de montaje interno PCB/potenciómetros/clips.}
+    \end{subfigure}
+    \caption{Vistas de corte del gabinete en SolidWorks (\texttt{ENSAMBLAJE FINAL.SLDASM}).}
+\end{figure}
+
+\includepdf[pages=1,landscape=true,pagecommand={\thispagestyle{empty}}]{../hardware/esquematico/Schematic_PDS-PCB_2026-12-03.pdf}
 
 \section{Lista de Materiales y Costo}
-% Tabla consolidada a partir de hardware/MT417_Lista_Materiales_Laboratorio_3-4.csv
+La Tabla~\ref{tab:bom} consolida la lista de materiales exportada en \texttt{hardware/pcb/BOM\_PDS-PCB\_2026-12-03.csv} junto con los periféricos acoplados a los encabezados del tablero. Los costos unitarios exactos dependen del proveedor local al momento de compra y no se consignan en el CSV original.
+
+\begin{table}[H]
+\centering
+\caption{Lista de materiales extraída de \texttt{BOM\_PDS-PCB\_2026-12-03.csv} y módulos acoplados.}
+\label{tab:bom}
+\scriptsize
+\resizebox{\linewidth}{!}{
+\begin{tabular}{@{}clllcp{5.5cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Componente} & \textbf{Designador} & \textbf{Huella / Encapsulado} & \textbf{Cant.} & \textbf{Observaciones / Fabricante} \\
+\midrule
+1 & Conectores MEMS/EQ & \texttt{EQ, INMP441} & \texttt{HEADERPIN5PIN} & 2 & Zócalos para micrófono INMP441 y 3 potenciómetros S1--S3 \\
+2 & ESP32-S3-DevKitC N16R8 & \texttt{J1} & \texttt{ESP32S3-DEVKIT-BOARD} & 1 & 16 MB Flash, 8 MB OPI PSRAM \\
+3 & Jumper configuración ganancia & \texttt{JUMPER} & \texttt{2PIN-HEADER} & 1 & Conecta \texttt{GAIN\_MAX} a $5\text{ V}$ ($+6\text{ dB}$ en MAX98357A) \\
+4 & Encoder rotativo KY-040 & \texttt{P1} & \texttt{5\_PIN\_KY-040\_HEADER} & 1 & CLK, DT, SW, VCC, GND \\
+5 & Conector TFT ST7789 1{,}54'' & \texttt{PANTALLA} & \texttt{PINHEADER\_1X08} & 1 & Pantalla IPS SPI $240\times 240$ \\
+6 & Amplificador I2S MAX98357A & \texttt{U2} & \texttt{MAX98357A} & 1 & Adafruit 3006 ($3{,}2\text{ W}$ Clase D) + altavoz $32\text{ mm}$, $4\,\Omega$, $2\text{ W}$ \\
+7 & Lector MicroSD SPI & \texttt{U10} & \texttt{SPI SD CARD HOLDER} & 1 & Tarjeta microSD FAT32 ($3{,}3\text{ V}$) \\
+-- & Gabinete impreso en 3D & \texttt{CAJA BASE/TAPA} & PLA/PETG (\texttt{.STL}) & 1 & Impresión FDM en 2 piezas con encastre a presión \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
 
 \section{Tablas de Mediciones Completas}
-% Tablas completas de caracterización del INMP441, ADC1, latencias microSD, ciclos CPU, MUSHRA y prueba de 30 min.
+A continuación se reproducen las mediciones integrales obtenidas por puerto serie (\texttt{COM9 @ 115200 bps}) en \texttt{datos/mediciones\_parte2/stress\_5min.csv} y \texttt{datos/mediciones\_parte2/mediciones\_esp32\_hardware.txt}.
+
+\begin{table}[H]
+\centering
+\caption{Telemetría completa de la prueba de resistencia multimodo de 5 min (\texttt{stress\_5min.csv}).}
+\label{tab:stress5}
+\scriptsize
+\resizebox{\linewidth}{!}{
+\begin{tabular}{@{}rrrrrrrrrrr@{}}
+\toprule
+\textbf{t (s)} & \textbf{Fase} & \textbf{Modo} & \textbf{SRAM libre (B)} & \textbf{SRAM mín (B)} & \textbf{PSRAM libre (B)} & \textbf{CPU DSP (\%)} & \textbf{Underruns} & \textbf{Overruns} & \textbf{Err. SD} & \textbf{SD máx (ms)} \\
+\midrule
+  0 & 1 & 4 (Monitor)  & 123\,108 & 122\,720 & 6\,865\,496 &  0{,}0 & 0 & 0 & 0 & 0{,}00 \\
+ 30 & 1 & 4 (Monitor)  & 123\,108 & 122\,720 & 6\,865\,496 &  1{,}1 & 0 & 0 & 0 & 0{,}00 \\
+ 60 & 1 & 4 (Monitor)  & 123\,108 & 122\,720 & 6\,865\,496 &  1{,}2 & 0 & 0 & 0 & 0{,}00 \\
+ 90 & 1 & 4 (Monitor)  & 123\,108 & 122\,720 & 6\,865\,496 &  1{,}1 & 0 & 0 & 0 & 0{,}00 \\
+120 & 2 & 6 (Tonos)    & 123\,108 & 122\,720 & 6\,865\,496 & 19{,}1 & 0 & 0 & 0 & 0{,}00 \\
+150 & 2 & 6 (Tonos)    & 123\,108 & 122\,720 & 6\,865\,496 & 20{,}7 & 0 & 0 & 0 & 0{,}00 \\
+180 & 2 & 6 (Tonos)    & 123\,108 & 122\,720 & 6\,865\,496 & 22{,}1 & 0 & 0 & 0 & 0{,}00 \\
+210 & 2 & 6 (Tonos)    & 123\,108 & 122\,720 & 6\,865\,496 & 22{,}1 & 0 & 0 & 0 & 0{,}00 \\
+240 & 3 & 5 (Wavelet)  & 123\,108 & 122\,720 & 6\,865\,496 & 20{,}7 & 0 & 0 & 0 & 0{,}00 \\
+270 & 3 & 5 (Wavelet)  & 123\,108 & 122\,720 & 6\,865\,496 &  2{,}0 & 0 & 0 & 0 & 0{,}00 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\lstinputlisting[caption={Registro verbatim de consola serie en hardware real \texttt{mediciones\_esp32\_hardware.txt}.}]{../datos/mediciones_parte2/mediciones_esp32_hardware.txt}
 
 \section{Manual de Uso del Dispositivo}
-% Guía rápida de encendido, modos (Grabar, Reproducir, Monitorear, Wavelet), controles y formato de la tarjeta microSD.
+\begin{enumerate}
+    \item \textbf{Alimentación y tarjeta microSD:} Formatear la tarjeta microSD en \texttt{FAT32} y colocar pistas \texttt{.mp3}, \texttt{.wav} o \texttt{.wvl} en la raíz o en \texttt{/rec/}. Insertar la tarjeta en la ranura lateral (soporta detección \textit{hot-plug} en vivo) y conectar el puerto USB-C del ESP32-S3 a una fuente de $5\text{ V}$ o PC ($115\,200\text{ bps}$).
+    \item \textbf{Controles físicos:}
+    \begin{itemize}
+        \item \textbf{Encoder rotativo (KY-040):} \textit{Giro} navega menús, pistas, ganancia de monitoreo o pestañas Wavelet; \textit{clic corto} entra al modo o inicia/pausa/graba; \textit{pulsación larga} ($\ge 0{,}55\text{ s}$) regresa al Menú Principal (o abre el ajuste de volumen maestro $0\text{--}150\%$ si ya se encuentra en el menú).
+        \item \textbf{Potenciómetros S1, S2 y S3:} Ajustan en tiempo real Graves ($200\text{ Hz}$), Medios ($1\text{ kHz}$) y Agudos ($8\text{ kHz}$, o $6\text{ kHz}$ a $f_s=16\text{ kHz}$) en el rango $[-12, +12]\text{ dB}$, desplegando automáticamente la curva $|H(f)|$ sobre el sprite TFT.
+    \end{itemize}
+    \item \textbf{Modos de operación:} (1) \textit{Reproducir SD} (MP3 Helix, WAV PCM, IMA ADPCM, \texttt{.wvl}); (2) \textit{Grabar en SD} (giro alterna WAV PCM vs IMA ADPCM $4{:}1$ en \texttt{/rec/REC\_xxx.wav} o \texttt{ADP\_xxx.wav}); (3) \textit{Grabar 6s PSRAM} (captura, reproducción con EQ y \textit{denoising} Wavelet); (4) \textit{Monitorear Vivo} (entrada $\to$ filtro/EQ $\to$ altavoz con puerta anti-acople); (5) \textit{Modo Wavelet} (espectro de 6 octavas, \textit{denoising}, compresión \texttt{.wvl} y \textit{benchmark}); (6) \textit{Tonos y Pruebas}; (7) \textit{Config DSP / Fs} ($16{,}0$, $22{,}05$ y $44{,}1\text{ kHz}$, selección de filtro, margen $-6\text{ dB}$ y simulación 8-bit).
+    \item \textbf{Consola serie (\texttt{115200 bps}):} Enviar \texttt{help} para listar comandos automatizados (\texttt{status}, \texttt{bench\_filters}, \texttt{bench\_adpcm}, \texttt{bench\_wavelet}, \texttt{rec\_silence}, \texttt{sd\_latency}, \texttt{sweep}, \texttt{thd\_capture}, \texttt{wvl\_denoise}, \texttt{wvl\_comp}, \texttt{stress [min]}).
+\end{enumerate}
 
 \end{document}
