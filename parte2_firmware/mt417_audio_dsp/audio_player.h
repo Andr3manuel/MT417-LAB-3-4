@@ -35,6 +35,7 @@ void       audio_player_service_sd_read();
 
 // Llamar desde Core 1 (task_dsp): entrega hasta maxFrames muestras mono float [-1, 1]
 size_t     audio_player_decode_block(float* outMono, size_t maxFrames);
+uint32_t   audio_player_take_decode_us();
 
 PlayerInfo audio_player_get_info();
 float      audio_player_get_progress();

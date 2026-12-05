@@ -557,10 +557,14 @@ static void task_cli(void* pvParameters) {
 static void task_dsp(void* pvParameters) {
   (void)pvParameters;
   Serial.println("[Core 1] task_dsp iniciada (Prioridad 5: DSP, EQ, ADPCM, Helix, Wavelet)");
+  uint64_t winBusyUs  = 0;
+  uint64_t winSamples = 0;
 
   for (;;) {
     if (s_dspHoldReq) {
-      s_dspHeld = true;
+      s_dspHeld  = true;
+      winBusyUs  = 0;
+      winSamples = 0;
       vTaskDelay(pdMS_TO_TICKS(5));
       continue;
     }
@@ -708,13 +712,28 @@ static void task_dsp(void* pvParameters) {
         if (mode == MODE_WAVELET) {
           dsp_wavelet_feed_spectrum(s_dspWork, n, g_cfg.waveletType);
         }
+        uint32_t decUsThisBlock = audio_player_take_decode_us();
         int64_t dspUs = esp_timer_get_time() - tDsp0;
         g_tel.lastDspUs = (uint32_t)dspUs;
-        float periodUs = (1000000.0f * (float)n) / (float)g_tel.activeFs;
-        float totalCpuUs = (float)(dspUs + g_tel.lastDecodeUs);
-        g_tel.cpuDspPct = 0.85f * g_tel.cpuDspPct + 0.15f * (100.0f * totalCpuUs / periodUs);
+        // Normalizar tiempo real de decodificacion (p. ej. MP3 cada 1152 muestras) sobre ventana de ~500 ms
+        winBusyUs  += (uint64_t)dspUs + (uint64_t)decUsThisBlock;
+        winSamples += (uint64_t)n;
+        uint32_t activeFs = (g_tel.activeFs >= 8000u) ? g_tel.activeFs : fs;
+        if (winSamples >= (activeFs / 2u)) {
+          float winPeriodUs = (1000000.0f * (float)winSamples) / (float)activeFs;
+          float instantPct  = 100.0f * (float)winBusyUs / winPeriodUs;
+          g_tel.cpuDspPct   = (g_tel.cpuDspPct > 0.1f)
+                                ? (0.35f * g_tel.cpuDspPct + 0.65f * instantPct)
+                                : instantPct;
+          winBusyUs  = 0;
+          winSamples = 0;
+        }
         audio_i2s_write_mono(s_dspWork, n);
       } else {
+        (void)audio_player_take_decode_us();
+        winBusyUs  = 0;
+        winSamples = 0;
+        g_tel.cpuDspPct *= 0.8f;
         audio_i2s_write_silence(AUDIO_BLOCK_FRAMES);
       }
       continue;
@@ -736,6 +755,8 @@ static void task_dsp(void* pvParameters) {
     }
 
     // MODE_MENU, MODE_CONFIG_DSP, o submodos offline de Wavelet: silencio limpio
+    winBusyUs  = 0;
+    winSamples = 0;
     g_tel.cpuDspPct *= 0.8f;
     audio_i2s_write_silence(AUDIO_BLOCK_FRAMES);
   }

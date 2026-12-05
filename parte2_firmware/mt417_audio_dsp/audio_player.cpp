@@ -71,7 +71,13 @@ static size_t  s_pcmQueueHead = 0;
 static size_t  s_pcmQueueCount = 0;
 static uint8_t s_rawDecodeBuf[WVL_FRAME_LEN * 3];
 static int16_t s_blockPcm[WVL_FRAME_LEN];
-static bool    s_mp3RateApplied = false;
+static bool     s_mp3RateApplied = false;
+static uint32_t s_accumDecodeUs  = 0;
+
+static inline void record_decode_us(uint32_t dtUs) {
+  g_tel.lastDecodeUs = dtUs;
+  s_accumDecodeUs += dtUs;
+}
 
 static uint16_t read_u16_le(const uint8_t* p) {
   return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
@@ -160,8 +166,9 @@ void audio_player_close() {
     xStreamBufferReset(s_streamBuf);
   }
   pcm_queue_reset();
-  s_mp3BytesLeft = 0;
-  s_fmt          = PFMT_NONE;
+  s_mp3BytesLeft  = 0;
+  s_accumDecodeUs = 0;
+  s_fmt           = PFMT_NONE;
   s_fileEof      = true;
   s_closing      = false;
 
@@ -358,6 +365,7 @@ bool audio_player_open(const char* path) {
   }
 
   pcm_queue_reset();
+  s_accumDecodeUs = 0;
   s_sampleRate    = fs;
   s_channels      = ch;
   s_adpcmBlkAlign = blkAlign;
@@ -422,7 +430,7 @@ static bool decode_next_chunk_to_queue() {
     if (got < ch * sizeof(int16_t)) return false;
     size_t frames = got / (ch * sizeof(int16_t));
     pcm_queue_push_int16((const int16_t*)s_rawDecodeBuf, frames, ch);
-    g_tel.lastDecodeUs = (uint32_t)(esp_timer_get_time() - t0);
+    record_decode_us((uint32_t)(esp_timer_get_time() - t0));
     return true;
   }
 
@@ -432,7 +440,7 @@ static bool decode_next_chunk_to_queue() {
     size_t nSamp = ima_adpcm_decode_block(s_rawDecodeBuf, got, s_blockPcm);
     if (nSamp == 0) return false;
     pcm_queue_push_int16(s_blockPcm, nSamp, 1);
-    g_tel.lastDecodeUs = (uint32_t)(esp_timer_get_time() - t0);
+    record_decode_us((uint32_t)(esp_timer_get_time() - t0));
     return true;
   }
 
@@ -447,7 +455,7 @@ static bool decode_next_chunk_to_queue() {
       return false;
     }
     pcm_queue_push_int16(s_blockPcm, WVL_FRAME_LEN, 1);
-    g_tel.lastDecodeUs = (uint32_t)(esp_timer_get_time() - t0);
+    record_decode_us((uint32_t)(esp_timer_get_time() - t0));
     return true;
   }
 
@@ -516,7 +524,7 @@ static bool decode_next_chunk_to_queue() {
         size_t frames = (fi.nChans > 0) ? (size_t)(fi.outputSamps / fi.nChans) : 0;
         if (frames > 0) {
           pcm_queue_push_int16(s_mp3OutPcm, frames, (uint16_t)fi.nChans);
-          g_tel.lastDecodeUs = (uint32_t)decUs;
+          record_decode_us((uint32_t)decUs);
           return true;
         }
       } else if (err == ERR_MP3_INDATA_UNDERFLOW || err == ERR_MP3_MAINDATA_UNDERFLOW) {
@@ -554,6 +562,12 @@ size_t audio_player_decode_block(float* outMono, size_t maxFrames) {
   s_samplesOut += got;
   portEXIT_CRITICAL(&s_stateMux);
   return got;
+}
+
+uint32_t audio_player_take_decode_us() {
+  uint32_t us = s_accumDecodeUs;
+  s_accumDecodeUs = 0;
+  return us;
 }
 
 PlayerInfo audio_player_get_info() {
