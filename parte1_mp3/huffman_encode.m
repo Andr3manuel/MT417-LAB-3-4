@@ -228,6 +228,7 @@ bits = cell2mat(bit_cell);
 end
 
 %% Codificar cuadruplas count1
+%% Codificar cuadruplas count1 con la tabla ISO mas eficiente
 function [t_c1, bits, total_len] = encode_count1(quads, cfg)
 if isempty(quads)
     t_c1 = 0;
@@ -236,37 +237,55 @@ if isempty(quads)
     return;
 end
 
-num_quads = length(quads) / 4;
-t_c1 = 0; % Tabla 32 (A) por defecto
-
-% Tabla 32: entries de 16 filas [v, w, x, y, hlen, hcod]
-t32_entries = cfg.huff_count1_32;
-
-bit_cell = cell(num_quads, 1);
-for q = 1:num_quads
-    idx = (q - 1) * 4 + (1:4);
-    val = quads(idx);
-    v = abs(val(1)); w = abs(val(2)); x = abs(val(3)); y = abs(val(4));
-    
-    % Buscar fila correspondiente en t32_entries
-    match = find(t32_entries(:, 1) == v & t32_entries(:, 2) == w & ...
-                 t32_entries(:, 3) == x & t32_entries(:, 4) == y, 1);
-    if isempty(match)
-        match = 1;
-    end
-    hlen = t32_entries(match, 5);
-    hcod = t32_entries(match, 6);
-    
-    q_bits = bitget(hcod, hlen : -1 : 1);
-    % Sign bits
-    if v > 0, q_bits = [q_bits, val(1) < 0]; end
-    if w > 0, q_bits = [q_bits, val(2) < 0]; end
-    if x > 0, q_bits = [q_bits, val(3) < 0]; end
-    if y > 0, q_bits = [q_bits, val(4) < 0]; end
-    
-    bit_cell{q} = q_bits(:);
+quads = quads(:);
+if mod(numel(quads), 4) ~= 0 || any(abs(quads) > 1)
+    error('huffman_encode:InvalidCount1Input', ...
+        'count1 debe contener cuatruplas con valores en {-1, 0, 1}.');
 end
 
-bits = cell2mat(bit_cell);
-total_len = length(bits);
+names = {'huff_count1_32', 'huff_count1_33'};
+flags = [0, 1];
+best_len = Inf;
+best_bits = zeros(0, 1);
+best_flag = 0;
+for k = 1:numel(names)
+    if ~isfield(cfg, names{k})
+        continue;
+    end
+    entries = cfg.(names{k});
+    trial = cell(numel(quads) / 4, 1);
+    valid = true;
+    for q = 1:numel(trial)
+        idx = (q - 1) * 4 + (1:4);
+        values = quads(idx);
+        magnitudes = abs(values(:)).';
+        row = find(all(entries(:, 1:4) == magnitudes, 2), 1);
+        if isempty(row)
+            valid = false;
+            break;
+        end
+        hlen = entries(row, 5);
+        hcode = entries(row, 6);
+        word = bitget(hcode, hlen:-1:1).';
+        nonzero = find(magnitudes ~= 0);
+        signs = double(values(nonzero) < 0);
+        trial{q} = [word; signs(:)];
+    end
+    if valid
+        candidate = vertcat(trial{:});
+        if numel(candidate) < best_len
+            best_len = numel(candidate);
+            best_bits = candidate;
+            best_flag = flags(k);
+        end
+    end
+end
+
+if isinf(best_len)
+    error('huffman_encode:MissingCount1Tables', ...
+        'No se encontro una tabla count1 ISO valida en cfg.');
+end
+t_c1 = best_flag;
+bits = best_bits;
+total_len = best_len;
 end
