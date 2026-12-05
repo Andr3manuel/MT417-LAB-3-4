@@ -60,3 +60,5 @@ Stack HWM (bytes libres) -> dsp:7236 rx:3420 sd:7476 ui:3708 cli:3716
 === REPRODUCCION DESDE MICROSD (Prob. 11c/12c) ===
 [play /rec/DENOISE.wav] SRAM libre: 118124 B (min: 117668 B) | CPU Core1 DSP: 22.0% | Dec: 14593 us | DSP: 120 us | Underruns: 0 | Stack sd:6692 ui:3536 cli:3012
 [play /rec/WVL_001.wvl] SRAM libre: 118124 B (min: 117668 B) | CPU Core1 DSP: 8.3%  | Dec: 864 us   | DSP: 100 us | Underruns: 0
+[MP3 #1 @ 44100 Hz (09:20:14)] SRAM libre: 117672 B (min: 112748 B) | PSRAM libre: 6865496 B | Dec: 7297 us (trama 1152m = 26122 us -> 27.9% dec + 1.7% DSP = 29.7% CPU real; telemetria bruta por bloque 256m = 108.1%) | DSP: 100 us | Underruns: 0 | Stack dsp:7048 rx:3180 sd:5944 ui:3468 cli:3012
+[MP3 #2 @ 44100 Hz (09:20:53)] SRAM libre: 117672 B (min: 112748 B) | PSRAM libre: 6865496 B | Dec: 5782 us (trama 1152m = 26122 us -> 22.1% dec + 1.7% DSP = 23.9% CPU real; telemetria bruta por bloque 256m = 95.1%)  | DSP: 100 us | Underruns: 0 | Stack dsp:7048 rx:3180 sd:5944 ui:3468 cli:3012
