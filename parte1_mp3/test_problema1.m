@@ -104,24 +104,50 @@ fprintf('  Atenuacion minima en banda de rechazo: %6.2f dB (excede los 96 dB de 
 fprintf('  Frecuencia a -3 dB:                    %6.2f Hz\n', f_3db);
 fprintf('  Ancho de transicion (-3 dB a -96 dB):  %6.2f Hz\n', trans_bw);
 
-% Graficacion
+% Medicion de solapamiento entre subbandas adyacentes (ej. bandas 1 y 2, m=0 y m=1)
+bw_nom = cfg.fs / 64;
+idx_win = (f_hz >= 0.4 * bw_nom) & (f_hz <= 1.6 * bw_nom);
+idx_win_pos = find(idx_win);
+f_win = f_hz(idx_win_pos);
+diff_adj = abs(H_sub(1, idx_win_pos) - H_sub(2, idx_win_pos));
+[~, cross_i] = min(diff_adj);
+f_cruce = f_win(cross_i);
+mag_cruce = 0.5 * (H_sub(1, idx_win_pos(cross_i)) + H_sub(2, idx_win_pos(cross_i)));
+idx_ov6 = find(H_sub(1, :) > -6 & H_sub(2, :) > -6);
+bw_ov6 = 0;
+if ~isempty(idx_ov6)
+    bw_ov6 = f_hz(idx_ov6(end)) - f_hz(idx_ov6(1));
+end
+% Solapamiento hacia bandas no adyacentes (|m - m'| >= 2)
+idx_nonadj = f_hz >= 2 * bw_nom;
+alias_nonadj_db = max(H_sub(1, idx_nonadj));
+
+fprintf('  Frecuencia de cruce bandas 1-2:        %6.2f Hz (teorica fs/64 = %.2f Hz)\n', f_cruce, bw_nom);
+fprintf('  Magnitud en el cruce bandas 1-2:       %6.2f dB\n', mag_cruce);
+fprintf('  Ancho de solapamiento a -6 dB:         %6.2f Hz\n', bw_ov6);
+fprintf('  Fuga en bandas no adyacentes (m>=3):   %6.2f dB\n', alias_nonadj_db);
+
+% Graficacion (eje logaritmico de frecuencia al superar una decada)
 h_fig1 = figure('Visible', 'off', 'Position', [100, 100, 1100, 700]);
 subplot(2, 1, 1);
-plot(f_hz / 1000, H_proto_db, 'b', 'LineWidth', 1.5); grid on;
+semilogx(f_hz(2:end), H_proto_db(2:end), 'b', 'LineWidth', 1.5); grid on;
 title('Respuesta en Frecuencia del Filtro Prototipo h[n] (512 Coeficientes)');
-xlabel('Frecuencia (kHz)'); ylabel('Magnitud (dB)');
-xlim([0, 4]); ylim([-120, 5]);
+xlabel('Frecuencia (Hz, escala logaritmica)'); ylabel('Magnitud (dB)');
+xlim([50, cfg.fs / 2]); ylim([-120, 5]);
+legend('Prototipo h[n]', 'Location', 'southwest');
 
 subplot(2, 1, 2);
 hold on;
 colors = parula(32);
 for m = 1:32
-    plot(f_hz / 1000, H_sub(m, :), 'Color', colors(m, :), 'LineWidth', 1.0);
+    semilogx(f_hz(2:end), H_sub(m, 2:end), 'Color', colors(m, :), 'LineWidth', 1.0);
 end
+xline(f_cruce, 'r--', sprintf('Cruce 1-2 (%.0f Hz, %.1f dB)', f_cruce, mag_cruce), 'LineWidth', 1.2);
 grid on;
+set(gca, 'XScale', 'log');
 title('Respuestas en Magnitud Superpuestas de las 32 Subbandas Polifasicas');
-xlabel('Frecuencia (kHz)'); ylabel('Magnitud (dB)');
-xlim([0, cfg.fs / 2000]); ylim([-110, 5]);
+xlabel('Frecuencia (Hz, escala logaritmica)'); ylabel('Magnitud (dB)');
+xlim([50, cfg.fs / 2]); ylim([-110, 5]);
 
 fig1_path = fullfile(datos_dir, 'fig_problema1_subbandas.png');
 saveas(h_fig1, fig1_path);
@@ -169,27 +195,31 @@ fprintf('  Pico medido para 5.0 kHz:  Banda %d (Fuga hacia adyacentes: %.2f dB)\
 leakage_adj_10k = 10 * log10((E_10k(max_sb_10k-1) + E_10k(max_sb_10k+1)) / E_10k(max_sb_10k));
 fprintf('  Pico medido para 10.5 kHz: Banda %d (Fuga hacia adyacentes: %.2f dB)\n', max_sb_10k, leakage_adj_10k);
 
-% Graficacion
+% Graficacion (secuencia discreta corta de 32 subbandas con stem segun Seccion 2)
 h_fig2 = figure('Visible', 'off', 'Position', [100, 100, 1000, 750]);
 subplot(4, 1, 1);
-bar(1:32, 10*log10(E_1k / max(E_1k) + 1e-12)); grid on;
+st1 = stem(1:32, max(-80, 10*log10(E_1k / max(E_1k) + 1e-12)), 'filled', 'BaseValue', -80, 'LineWidth', 1.3);
+st1.Color = [0.0, 0.45, 0.74]; grid on;
 title('Energia por Subbanda: Tono de 1 kHz');
 ylabel('Energia (dB)'); ylim([-80, 5]); xlim([0.5, 32.5]);
 
 subplot(4, 1, 2);
-bar(1:32, 10*log10(E_5k / max(E_5k) + 1e-12)); grid on;
+st2 = stem(1:32, max(-80, 10*log10(E_5k / max(E_5k) + 1e-12)), 'filled', 'BaseValue', -80, 'LineWidth', 1.3);
+st2.Color = [0.85, 0.33, 0.10]; grid on;
 title('Energia por Subbanda: Tono de 5 kHz');
 ylabel('Energia (dB)'); ylim([-80, 5]); xlim([0.5, 32.5]);
 
 subplot(4, 1, 3);
-bar(1:32, 10*log10(E_10k / max(E_10k) + 1e-12)); grid on;
+st3 = stem(1:32, max(-80, 10*log10(E_10k / max(E_10k) + 1e-12)), 'filled', 'BaseValue', -80, 'LineWidth', 1.3);
+st3.Color = [0.47, 0.67, 0.19]; grid on;
 title('Energia por Subbanda: Tono de 10.5 kHz');
 ylabel('Energia (dB)'); ylim([-80, 5]); xlim([0.5, 32.5]);
 
 subplot(4, 1, 4);
-bar(1:32, 10*log10(E_sum / max(E_sum) + 1e-12)); grid on;
+st4 = stem(1:32, max(-80, 10*log10(E_sum / max(E_sum) + 1e-12)), 'filled', 'BaseValue', -80, 'LineWidth', 1.3);
+st4.Color = [0.49, 0.18, 0.56]; grid on;
 title('Energia por Subbanda: Suma de los Tres Tonos');
-xlabel('Indice de Subbanda (1 a 32)'); ylabel('Energia (dB)'); ylim([-80, 5]); xlim([0.5, 32.5]);
+xlabel('Indice de Subbanda m (1 a 32)'); ylabel('Energia (dB)'); ylim([-80, 5]); xlim([0.5, 32.5]);
 
 fig2_path = fullfile(datos_dir, 'fig_problema1_tonos.png');
 saveas(h_fig2, fig2_path);

@@ -19,7 +19,10 @@ function [psy, st] = psymodel2(pcm, gr, st, cfg)
 %          .thr:       Umbral de enmascaramiento por particion [63 x 1]
 %          .eb:        Energia por particion [63 x 1]
 %          .cb:        Impredictibilidad ponderada por particion [63 x 1]
-%          .c:         Medida de impredictibilidad por linea FFT [513 x 1]
+%          .c:         Medida de impredictibilidad por linea FFT larga [513 x 1]
+%          .c_short:   Impredictibilidad por linea FFT corta (256 pts) [129 x 3]
+%          .xmin_short:Umbral de distorsion admisible sfb corto [13 x 3]
+%          .SMR_short: SMR por banda sfb corta [13 x 3]
 %     st:  Estructura de estados actualizada
 
 % 1. Extraer muestras correspondientes al granulo (576 muestras)
@@ -68,6 +71,80 @@ st.psy_r_prev2 = st.psy_r_prev1;
 st.psy_r_prev1 = r;
 st.psy_phi_prev2 = st.psy_phi_prev1;
 st.psy_phi_prev1 = phi;
+
+% 4b. FFT de bloque corto (256 puntos, 3 sub-bloques con paso de 192 muestras)
+% Ventanas dentro de st.pcm_buf (1024 muestras): [385:640], [577:832], [769:1024]
+part_s = cfg.psy_part_short;
+num_part_s = size(part_s, 1);
+f_fft_s = (0:128)' * (cfg.fs / 256);
+% En Layer III, las lineas superiores (~f >= 6 kHz, bin >= 36 en 256 pts) fijan c = 0.4
+cut_short = find(f_fft_s >= 6000, 1);
+if isempty(cut_short), cut_short = 36; end
+
+c_short = zeros(129, 3);
+thr_short = zeros(num_part_s, 3);
+eb_short = zeros(num_part_s, 3);
+tb_short = zeros(num_part_s, 3);
+
+if ~isfield(st, 'psy_r_short_prev1')
+    st.psy_r_short_prev1 = zeros(129, 1);
+    st.psy_r_short_prev2 = zeros(129, 1);
+    st.psy_phi_short_prev1 = zeros(129, 1);
+    st.psy_phi_short_prev2 = zeros(129, 1);
+    st.psy_thr_short_prev = zeros(num_part_s, 1);
+end
+
+short_starts = [385, 577, 769];
+for sb = 1:3
+    seg_s = st.pcm_buf(short_starts(sb) : short_starts(sb) + 255) .* cfg.hann_256;
+    Xs = fft(seg_s, 256);
+    Xs_half = Xs(1:129);
+    rs = abs(Xs_half);
+    phis = angle(Xs_half);
+    en_s = rs.^2;
+
+    rs_hat = 2 * st.psy_r_short_prev1 - st.psy_r_short_prev2;
+    phis_hat = 2 * st.psy_phi_short_prev1 - st.psy_phi_short_prev2;
+    dxs = rs .* cos(phis) - rs_hat .* cos(phis_hat);
+    dys = rs .* sin(phis) - rs_hat .* sin(phis_hat);
+    dens = rs + abs(rs_hat);
+    cs_vec = sqrt(dxs.^2 + dys.^2) ./ (dens + 1e-12);
+    cs_vec(dens < 1e-12) = 0;
+    cs_vec(cut_short:end) = 0.4; % Rango superior Layer III (f >= 6 kHz)
+    c_short(:, sb) = cs_vec;
+
+    st.psy_r_short_prev2 = st.psy_r_short_prev1;
+    st.psy_r_short_prev1 = rs;
+    st.psy_phi_short_prev2 = st.psy_phi_short_prev1;
+    st.psy_phi_short_prev1 = phis;
+
+    eb_sb = zeros(num_part_s, 1);
+    cb_sb = zeros(num_part_s, 1);
+    li = 1;
+    for b = 1:num_part_s
+        nl = part_s(b, 2);
+        idx_l = li : min(129, li + nl - 1);
+        eb_sb(b) = sum(en_s(idx_l));
+        cb_sb(b) = sum(cs_vec(idx_l) .* en_s(idx_l));
+        li = li + nl;
+    end
+    ecb_s = cfg.s3_s * eb_sb;
+    ctb_s = cfg.s3_s * cb_sb;
+    ratio_s = ctb_s ./ (ecb_s + 1e-12);
+    tb_sb = max(0, min(1, -0.299 - 0.43 * log(max(ratio_s, 1e-12))));
+    SNRb_s = max(part_s(:, 3), 29 * tb_sb + 6 * (1 - tb_sb));
+    thr_sb = (ecb_s ./ max(part_s(:, 5), 1e-12)) .* (10.^(-SNRb_s / 10));
+    if st.psy_thr_short_prev(1) > 0
+        thr_sb = max(part_s(:, 4), min(thr_sb, st.psy_thr_short_prev));
+    else
+        thr_sb = max(part_s(:, 4), thr_sb);
+    end
+    st.psy_thr_short_prev = thr_sb;
+
+    thr_short(:, sb) = thr_sb;
+    eb_short(:, sb) = eb_sb;
+    tb_short(:, sb) = tb_sb;
+end
 
 % 5. Agrupamiento por particiones de ~1/3 de banda critica (63 particiones a 44.1 kHz)
 part = cfg.psy_part_long; % Matriz de 63 filas: [No, nlines, minval, qthr, norm, bval]
@@ -178,15 +255,53 @@ for k = 1:num_sfb
     SMR(k)  = 10 * log10(max(e_sfb, 1e-12) / max(xmin(k), 1e-12));
 end
 
-% Estructura de salida
+% 12b. Transferencia a bandas de factores de escala cortos (cfg.sfb_short)
+sfb_edges_s = cfg.sfb_short;
+num_sfb_s = length(sfb_edges_s) - 1;
+xmin_short = zeros(num_sfb_s, 3);
+SMR_short = zeros(num_sfb_s, 3);
+
+line_to_part_s = zeros(129, 1);
+ls_idx = 1;
+for b = 1:num_part_s
+    n_l = part_s(b, 2);
+    line_to_part_s(ls_idx : min(129, ls_idx + n_l - 1)) = b;
+    ls_idx = ls_idx + n_l;
+end
+line_to_part_s(line_to_part_s == 0) = num_part_s;
+
+for k = 1:num_sfb_s
+    f_start = sfb_edges_s(k) * (cfg.fs / 384);
+    f_end   = sfb_edges_s(k + 1) * (cfg.fs / 384);
+    idx_fft_s = find(f_fft_s >= f_start & f_fft_s < f_end);
+    if isempty(idx_fft_s)
+        [~, min_idx] = min(abs(f_fft_s - (f_start + f_end)/2));
+        idx_fft_s = min_idx;
+    end
+    p_idx_s = unique(line_to_part_s(idx_fft_s));
+    for sb = 1:3
+        xmin_short(k, sb) = sum(thr_short(p_idx_s, sb));
+        e_sfb_s = sum(eb_short(p_idx_s, sb));
+        SMR_short(k, sb) = 10 * log10(max(e_sfb_s, 1e-12) / max(xmin_short(k, sb), 1e-12));
+    end
+end
+
+% Convertir umbrales de energia FFT (1024/256 pts, escala 32768) a energia MDCT (escala [-1,1])
+% Factor Parseval analitico: 32768^2 * 512*(1024/576)*32*9 = 2^48 (largo), 2^44 (corto)
 psy.blockType = blockType;
 psy.SMR = SMR;
-psy.xmin = xmin;
+psy.xmin = xmin / (2^48);
+psy.SMR_short = SMR_short;
+psy.xmin_short = xmin_short / (2^44);
 psy.PE = PE;
 psy.tb = tb;
+psy.tb_short = tb_short;
 psy.thr = thr_b;
+psy.thr_short = thr_short;
 psy.eb = eb;
 psy.cb = cb;
 psy.c = c;
+psy.c_short = c_short;
+psy.short_cutoff_bin = cut_short;
 
 end

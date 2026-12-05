@@ -91,6 +91,26 @@ c_noise_val = mean(c_noise_history(10:100, end));
 fprintf('  Valor medio de c para ruido blanco (lineas 10 a 100): c = %.4f (esperado >= 0.5)\n', c_noise_val);
 assert(c_tone_val < 0.05, 'c para tono debe ser proximo a cero');
 assert(c_noise_val >= 0.45, 'c para ruido debe ser elevado (>= 0.45)');
+
+% 3. Verificacion de FFT de bloque corto (256 puntos) y corte en 6 kHz
+cut_s = psy_tmp.short_cutoff_bin;
+c_short_tone_1k = c_tone_history; %#ok<NASGU>
+st_short_t = mp3_state_init(cfg);
+for b = 1:6
+    pcm_frame = x_tone((b-1)*576 + (1:1152));
+    [psy_st_t, st_short_t] = psymodel2(pcm_frame, 1, st_short_t, cfg);
+end
+line_1k_s = round(1000 * 256 / cfg.fs) + 1;
+c_short_tone_val = psy_st_t.c_short(line_1k_s, end);
+c_short_noise_val = mean(psy_tmp.c_short(3:cut_s-1, end));
+assert(all(abs(psy_tmp.c_short(cut_s:end, :) - 0.4) < 1e-12, 'all'), ...
+    'En bloque corto, c debe fijarse en 0.4 sobre el rango de corte (~6 kHz)');
+fprintf('  Bloque corto (256 pts): corte c=0.4 en linea %d (%.1f Hz)\n', ...
+    cut_s, (cut_s-1)*cfg.fs/256);
+fprintf('    - c_short tono 1 kHz: %.4e | c_short ruido (<6 kHz): %.4f\n', ...
+    c_short_tone_val, c_short_noise_val);
+fprintf('    - Dimension xmin_short (cfg.sfb_short): [%d x %d]\n', ...
+    size(psy_tmp.xmin_short, 1), size(psy_tmp.xmin_short, 2));
 fprintf('  Verificacion analitica de predictibilidad: EXITOSA\n\n');
 
 %% ----------------------------------------------------------------------

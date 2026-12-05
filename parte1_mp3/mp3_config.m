@@ -68,4 +68,10 @@ cfg.h = ((-1).^floor(n_idx / 64)) .* cfg.C;
 cfg.num_sfb_long = length(cfg.sfb_long) - 1;
 cfg.num_sfb_short = length(cfg.sfb_short) - 1;
 
+% Tablas normativas adicionales ISO/IEC 11172-3
+cfg.pretab = [zeros(11,1); ones(4,1); 2*ones(2,1); 3*ones(3,1); 2; 0];
+cfg.slen1_tab = [0 0 0 0 3 1 1 1 2 2 2 3 3 3 4 4];
+cfg.slen2_tab = [0 1 2 3 0 1 2 3 1 2 3 1 2 3 2 3];
+cfg.use_crc = false; % CRC-16 opcional (protection_bit = 0 cuando true)
+
 end

@@ -1,16 +1,16 @@
-function [bits, total_bits, info] = huffman_encode(ix, cfg)
+function [bits, total_bits, info] = huffman_encode(ix, cfg, blockType)
 % HUFFMAN_ENCODE Codificacion entropica de Huffman de MPEG-1 Layer III
 %
-%   [bits, total_bits, info] = huffman_encode(ix, cfg)
+%   [bits, total_bits, info] = huffman_encode(ix, cfg, blockType)
 %
 %   Entrada:
-%     ix:  Vector cuantificado de 576 enteros
-%     cfg: Estructura de configuracion y tablas normativas
-%
-%   Salida:
-%     bits:       Vector binario (ceros y unos) con el flujo codificado
-%     total_bits: Longitud total en bits
-%     info:       Estructura con informacion lateral (big_values, count1, tables)
+%     ix:        Vector cuantificado de 576 enteros
+%     cfg:       Estructura de configuracion y tablas normativas
+%     blockType: Tipo de bloque (0: Normal, 1: Start, 2: Short, 3: Stop)
+
+if nargin < 3 || isempty(blockType)
+    blockType = 0;
+end
 
 ix = ix(:);
 N = 576;
@@ -26,6 +26,8 @@ if isempty(last_nz)
     info.count1table_select = 0;
     info.reg0_end = 0;
     info.reg1_end = 0;
+    info.region0_count = 0;
+    info.region1_count = 0;
     return;
 end
 % Debe terminar en frontera par (pares para big_values o cuadruplas para count1)
@@ -53,18 +55,27 @@ big_values_end = idx;
 big_values = big_values_end / 2;
 count1 = count1_pairs / 2; % Numero de cuadruplas
 
-% 3. Subdividir big_values en tres regiones (region0, region1, region2)
-% Subdividir de manera equilibrada en las bandas de factores de escala
-sfb_edges = cfg.sfb_long;
-% Region boundaries
-reg0_end = min(big_values_end, sfb_edges(min(length(sfb_edges), 6)));
-reg1_end = min(big_values_end, sfb_edges(min(length(sfb_edges), 12)));
-if reg0_end > big_values_end, reg0_end = big_values_end; end
-if reg1_end > big_values_end, reg1_end = big_values_end; end
+% 3. Subdividir big_values conforme a ISO/IEC 11172-3
+if blockType == 0
+    sfb_edges = cfg.sfb_long;
+    % En ISO, region0_count = sfb_reg0 - 1, region1_count = sfb_reg1 - 1
+    region0_count = 4; % sfb 0..4 -> sfb_long(6) = 20
+    region1_count = 5; % sfb 5..10 -> sfb_long(12) = 62
+    reg0_end = min(big_values_end, sfb_edges(region0_count + 2));
+    reg1_end = min(big_values_end, sfb_edges(region0_count + region1_count + 3));
+else
+    % Conmutacion de ventanas (window_switching_flag = 1):
+    % region0 fijo en 36 coeficientes (region0_count=7 largo/start/stop o 8 corto)
+    region0_count = 7 + double(blockType == 2);
+    region1_count = 0;
+    reg0_end = min(big_values_end, 36);
+    reg1_end = big_values_end;
+end
 
-% Garantizar indices pares
 if mod(reg0_end, 2) == 1, reg0_end = reg0_end + 1; end
 if mod(reg1_end, 2) == 1, reg1_end = reg1_end + 1; end
+reg0_end = min(big_values_end, reg0_end);
+reg1_end = min(big_values_end, max(reg0_end, reg1_end));
 
 r0_pairs = ix(1 : reg0_end);
 r1_pairs = ix(reg0_end + 1 : reg1_end);
@@ -73,7 +84,11 @@ r2_pairs = ix(reg1_end + 1 : big_values_end);
 % 4. Seleccionar la mejor tabla de Huffman para cada region
 [t0, bits0, len0] = select_best_huffman_table(r0_pairs, cfg);
 [t1, bits1, len1] = select_best_huffman_table(r1_pairs, cfg);
-[t2, bits2, len2] = select_best_huffman_table(r2_pairs, cfg);
+if blockType == 0
+    [t2, bits2, len2] = select_best_huffman_table(r2_pairs, cfg);
+else
+    t2 = 0; bits2 = zeros(0, 1); len2 = 0;
+end
 
 % 5. Codificar region count1 (tablas 32 o 33)
 count1_vals = ix(big_values_end + 1 : big_values_end + count1 * 4);
@@ -89,6 +104,8 @@ info.table_select = [t0, t1, t2];
 info.count1table_select = t_c1;
 info.reg0_end = reg0_end;
 info.reg1_end = reg1_end;
+info.region0_count = region0_count;
+info.region1_count = region1_count;
 
 end
 
@@ -228,6 +245,7 @@ bits = cell2mat(bit_cell);
 end
 
 %% Codificar cuadruplas count1
+%% Codificar cuadruplas count1 con la tabla ISO mas eficiente
 function [t_c1, bits, total_len] = encode_count1(quads, cfg)
 if isempty(quads)
     t_c1 = 0;
@@ -236,37 +254,55 @@ if isempty(quads)
     return;
 end
 
-num_quads = length(quads) / 4;
-t_c1 = 0; % Tabla 32 (A) por defecto
-
-% Tabla 32: entries de 16 filas [v, w, x, y, hlen, hcod]
-t32_entries = cfg.huff_count1_32;
-
-bit_cell = cell(num_quads, 1);
-for q = 1:num_quads
-    idx = (q - 1) * 4 + (1:4);
-    val = quads(idx);
-    v = abs(val(1)); w = abs(val(2)); x = abs(val(3)); y = abs(val(4));
-    
-    % Buscar fila correspondiente en t32_entries
-    match = find(t32_entries(:, 1) == v & t32_entries(:, 2) == w & ...
-                 t32_entries(:, 3) == x & t32_entries(:, 4) == y, 1);
-    if isempty(match)
-        match = 1;
-    end
-    hlen = t32_entries(match, 5);
-    hcod = t32_entries(match, 6);
-    
-    q_bits = bitget(hcod, hlen : -1 : 1);
-    % Sign bits
-    if v > 0, q_bits = [q_bits, val(1) < 0]; end
-    if w > 0, q_bits = [q_bits, val(2) < 0]; end
-    if x > 0, q_bits = [q_bits, val(3) < 0]; end
-    if y > 0, q_bits = [q_bits, val(4) < 0]; end
-    
-    bit_cell{q} = q_bits(:);
+quads = quads(:);
+if mod(numel(quads), 4) ~= 0 || any(abs(quads) > 1)
+    error('huffman_encode:InvalidCount1Input', ...
+        'count1 debe contener cuatruplas con valores en {-1, 0, 1}.');
 end
 
-bits = cell2mat(bit_cell);
-total_len = length(bits);
+names = {'huff_count1_32', 'huff_count1_33'};
+flags = [0, 1];
+best_len = Inf;
+best_bits = zeros(0, 1);
+best_flag = 0;
+for k = 1:numel(names)
+    if ~isfield(cfg, names{k})
+        continue;
+    end
+    entries = cfg.(names{k});
+    trial = cell(numel(quads) / 4, 1);
+    valid = true;
+    for q = 1:numel(trial)
+        idx = (q - 1) * 4 + (1:4);
+        values = quads(idx);
+        magnitudes = abs(values(:)).';
+        row = find(all(entries(:, 1:4) == magnitudes, 2), 1);
+        if isempty(row)
+            valid = false;
+            break;
+        end
+        hlen = entries(row, 5);
+        hcode = entries(row, 6);
+        word = bitget(hcode, hlen:-1:1).';
+        nonzero = find(magnitudes ~= 0);
+        signs = double(values(nonzero) < 0);
+        trial{q} = [word; signs(:)];
+    end
+    if valid
+        candidate = vertcat(trial{:});
+        if numel(candidate) < best_len
+            best_len = numel(candidate);
+            best_bits = candidate;
+            best_flag = flags(k);
+        end
+    end
+end
+
+if isinf(best_len)
+    error('huffman_encode:MissingCount1Tables', ...
+        'No se encontro una tabla count1 ISO valida en cfg.');
+end
+t_c1 = best_flag;
+bits = best_bits;
+total_len = best_len;
 end

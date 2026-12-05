@@ -22,15 +22,15 @@ fprintf('--- Inciso (a): Desplazamiento de Umbrales (-0.0946) en Distribucion La
 
 % Generar muestras con distribucion laplaciana: p(x) = (lambda / 2) * exp(-lambda * |x|)
 rng(123);
-lambda = 0.5;
+lambda = 1.5;
 u = rand(100000, 1) - 0.5;
 x_lap = -sign(u) .* log(1 - 2*abs(u)) / lambda;
 
-% Barrido de offsets de decision alrededor de 0 (desde -0.2 hasta +0.2)
+% Barrido de offsets de decision alrededor de 0 (desde -0.25 hasta +0.1)
 offsets = linspace(-0.25, 0.1, 50);
 mse_vals = zeros(length(offsets), 1);
 
-Delta = 1.0;
+Delta = 2.5;
 for o_idx = 1:length(offsets)
     off = offsets(o_idx);
     % Cuantificacion con offset
@@ -71,12 +71,19 @@ fprintf('  Figura guardada en: %s\n\n', fig_a_path);
 %% ----------------------------------------------------------------------
 fprintf('--- Inciso (b): Comparacion de Busqueda de Ganancia Global ---\n');
 
-% Cargar una trama real de musica densa
+% Cargar una trama real activa de musica densa (tras calentamiento de memorias)
 [x_mus, fs] = audioread(fullfile(datos_dir, 'musica_densa.wav'));
-st_tmp = mp3_state_init(cfg);
-[S_mus, st_tmp] = polyphase_analysis(x_mus(1:1152), 1, st_tmp, cfg);
-[xr_mus, st_tmp] = hybrid_mdct(S_mus, 0, st_tmp, cfg);
-xr_mus = alias_reduction(xr_mus, 0);
+cfg_64 = mp3_config(44100, 64);
+st_tmp = mp3_state_init(cfg_64);
+for fr_w = 1:10
+    pcm_w = get_frame(x_mus, fr_w, cfg_64);
+    for gr_w = 1:2
+        [S_mus, st_tmp] = polyphase_analysis(pcm_w, gr_w, st_tmp, cfg_64);
+        [psy_test, st_tmp] = psymodel2(pcm_w, gr_w, st_tmp, cfg_64);
+        [xr_mus, st_tmp] = hybrid_mdct(S_mus, psy_test.blockType, st_tmp, cfg_64);
+        xr_mus = alias_reduction(xr_mus, psy_test.blockType);
+    end
+end
 
 scalefac_test = zeros(cfg.num_sfb_long, 1);
 budget_test = 1600; % bits por granulo aprox a 128 kbps
@@ -100,10 +107,9 @@ fprintf('  Factor de aceleracion de la busqueda binaria: %.2f x\n\n', it_lin / i
 %% ----------------------------------------------------------------------
 %% (c) Lazo Externo: Relacion Ruido a Mascara (NMR) Antes y Despues
 %% ----------------------------------------------------------------------
-fprintf('--- Inciso (c): Lazo Externo y Curvas de NMR por Banda ---\n');
+fprintf('--- Inciso (c): Lazo Externo y Curvas de NMR por Banda (64 kbit/s) ---\n');
 
-[psy_test, st_tmp] = psymodel2(x_mus(1:1152), 1, st_tmp, cfg);
-[gi_test, st_tmp] = outer_loop(xr_mus, psy_test.xmin, st_tmp, cfg);
+[gi_test, st_tmp] = outer_loop(xr_mus, psy_test.xmin, st_tmp, cfg_64, 0, psy_test.PE);
 
 fprintf('  Bandas violadas (NMR > 0 dB) ANTES del lazo externo:   %d de 22\n', sum(gi_test.NMR_before > 0));
 fprintf('  Bandas violadas (NMR > 0 dB) DESPUES del lazo externo: %d de 22\n', sum(gi_test.NMR_after > 0));
@@ -128,39 +134,115 @@ close(h_fig_c);
 fprintf('  Figura de NMR guardada en: %s\n\n', fig_c_path);
 
 %% ----------------------------------------------------------------------
-%% (d) Entropia Empirica vs Longitud Media de Huffman
 %% ----------------------------------------------------------------------
-fprintf('--- Inciso (d): Entropia de Shannon vs Longitud Media de Huffman ---\n');
+%% (d) Entropia empirica y longitud media por tabla Huffman
+%% ----------------------------------------------------------------------
+fprintf('--- Inciso (d): Entropia y longitud media por tabla ---\n');
+hinfo = gi_test.huff_info;
+ix_abs = abs(gi_test.ix(:));
+ends = [0, hinfo.reg0_end, hinfo.reg1_end, 2*hinfo.big_values];
+ends = max(0, min(numel(ix_abs), ends));
+ends = cummax(ends);
 
-% Analizar los pares del espectro cuantificado
-ix_abs = abs(gi_test.ix);
-pairs_x = ix_abs(1:2:end);
-pairs_y = ix_abs(2:2:end);
+fprintf('  Region | Tabla | H (bits/simbolo) | L promedio | L-H | Bits extras\n');
+for r = 1:3
+    table_id = hinfo.table_select(r);
+    first = ends(r) + 1;
+    last = ends(r + 1);
+    if table_id == 0 || last < first
+        continue;
+    end
+    values = ix_abs(first:last);
+    if mod(numel(values), 2) ~= 0
+        error('Problema4:OddBigValuesRegion', ...
+            'La region Huffman no termina en un limite de par.');
+    end
+    pairs = double(reshape(values, 2, []).');
+    xlen = double(cfg.huff_xlen(table_id + 1));
+    ylen = double(cfg.huff_ylen(table_id + 1));
+    x_code = min(pairs(:, 1), xlen - 1);
+    y_code = min(pairs(:, 2), ylen - 1);
+    symbols = [x_code, y_code];
+    [~, ~, symbol_id] = unique(symbols, 'rows');
+    prob = accumarray(symbol_id, 1) / numel(symbol_id);
+    H = -sum(prob .* log2(prob));
+    len_mat = double(cfg.(sprintf('huff_len_%d', table_id)));
+    code_len = len_mat(sub2ind(size(len_mat), x_code + 1, y_code + 1));
+    if any(code_len == 0)
+        error('Problema4:InvalidHuffmanPair', ...
+            'La tabla seleccionada no contiene un par observado.');
+    end
+    Lbar = mean(code_len);
+    linbits = double(cfg.huff_linbits(table_id + 1));
+    extras = nnz(pairs) + linbits * sum(pairs(:, 1) >= xlen - 1 | pairs(:, 2) >= ylen - 1);
+    fprintf('  big_values-%d | %5d | %15.4f | %10.4f | %5.4f | %10d\n', ...
+        r, table_id, H, Lbar, Lbar - H, extras);
+end
 
-% Probabilidad empirica de los pares
-pair_hash = pairs_x * 10000 + pairs_y;
-[unq_pairs, ~, unq_idx] = unique(pair_hash);
-counts = accumarray(unq_idx, 1);
-p_pairs = counts / sum(counts);
-
-% Entropia empirica H (bits por par)
-H_empirical = -sum(p_pairs .* log2(p_pairs));
-
-% Longitud media real L (bits por par)
-L_mean = gi_test.bits_needed / (576 / 2);
-
-redundancia = L_mean - H_empirical;
-fprintf('  Entropia empirica de la fuente H:   %6.3f bits/par\n', H_empirical);
-fprintf('  Longitud media obtenida con Huffman L: %6.3f bits/par\n', L_mean);
-fprintf('  Redundancia de Huffman (L - H):        %6.3f bits/par (eficiencia %.1f%%)\n\n', ...
-    redundancia, (H_empirical / L_mean) * 100);
+% count1 usa una tabla para las cuatruplas con magnitudes 0/1.
+if hinfo.count1 > 0
+    first = 2*hinfo.big_values + 1;
+    last = first + 4*hinfo.count1 - 1;
+    quads = double(reshape(ix_abs(first:last), 4, []).');
+    if hinfo.count1table_select == 0
+        count1_name = 'huff_count1_32';
+        count1_table = 32;
+    else
+        count1_name = 'huff_count1_33';
+        count1_table = 33;
+    end
+    entries = double(cfg.(count1_name));
+    [~, ~, symbol_id] = unique(quads, 'rows');
+    prob = accumarray(symbol_id, 1) / size(quads, 1);
+    H = -sum(prob .* log2(prob));
+    code_len = zeros(size(quads, 1), 1);
+    for q = 1:size(quads, 1)
+        row = find(all(entries(:, 1:4) == quads(q, :), 2), 1);
+        if isempty(row)
+            error('Problema4:InvalidCount1Quad', ...
+                'La tabla count1 no contiene una cuatrupla observada.');
+        end
+        code_len(q) = entries(row, 5);
+    end
+    Lbar = mean(code_len);
+    fprintf('  count1     | %5d | %15.4f | %10.4f | %5.4f | %10d\n', ...
+        count1_table, H, Lbar, Lbar - H, nnz(quads));
+end
+fprintf('  H y L miden solo los códigos Huffman; Bits extras cuenta signos y linbits.\n\n');
 
 %% ----------------------------------------------------------------------
-%% (e, f) Reserva de Bits (main_data_begin) y Tracking de PE
+%% (e) Ahorro de bits por scfsi en musica_densa.wav
 %% ----------------------------------------------------------------------
-fprintf('--- Inciso (f): Reserva de Bits y Seguimiento de la Entropia Perceptual ---\n');
+fprintf('--- Inciso (e): Cuantificacion de ahorro por scfsi ---\n');
+st_sc = mp3_state_init(cfg);
+nFr_mus = floor(length(x_mus) / cfg.samples_per_frame);
+scfsi_saved = 0;
+scfsi_base = 0;
+for fr = 1:nFr_mus
+    pcm = get_frame(x_mus, fr, cfg);
+    gi_arr = cell(2, 1);
+    for gr = 1:2
+        [S_m, st_sc] = polyphase_analysis(pcm, gr, st_sc, cfg);
+        [psy_m, st_sc] = psymodel2(pcm, gr, st_sc, cfg);
+        st_sc.cur_pe = psy_m.PE;
+        [xr_m, st_sc] = hybrid_mdct(S_m, psy_m.blockType, st_sc, cfg);
+        xr_m = alias_reduction(xr_m, psy_m.blockType);
+        if psy_m.blockType == 2, xm = psy_m.xmin_short; else, xm = psy_m.xmin; end
+        [gi_arr{gr}, st_sc] = outer_loop(xr_m, xm, st_sc, cfg, psy_m.blockType, psy_m.PE);
+    end
+    [~, st_sc] = format_frame([gi_arr{1}, gi_arr{2}], st_sc, cfg);
+    scfsi_saved = scfsi_saved + st_sc.scfsi_last_saved_bits;
+    scfsi_base = scfsi_base + 21 * 4;
+end
+fprintf('  Tramas musica_densa.wav: %d | Bits scfsi ahorrados: %d / %d (%.2f%%)\n\n', ...
+    nFr_mus, scfsi_saved, scfsi_base, 100 * scfsi_saved / max(1, scfsi_base));
 
-% Simular codificacion completa de transitorio.wav registrando la reserva de bits y PE
+%% ----------------------------------------------------------------------
+%% (f) Reserva de Bits (main_data_begin) y Tracking de PE
+%% ----------------------------------------------------------------------
+fprintf('--- Inciso (f): Reserva de Bits (main_data_begin) y Entropia Perceptual ---\n');
+
+% Simular codificacion completa de transitorio.wav registrando la reserva de bits, main_data_begin y PE
 [x_trans, fs] = audioread(fullfile(datos_dir, 'transitorio.wav'));
 x_trans = x_trans(:, 1);
 
@@ -169,21 +251,27 @@ nFr_sim = floor(length(x_trans) / cfg.samples_per_frame);
 
 res_history = [];
 pe_history = [];
+mdb_history = [];
 
 for fr = 1:nFr_sim
     pcm = get_frame(x_trans, fr, cfg);
+    gi_c = cell(2, 1);
     for gr = 1:2
         [S_sim, st_sim] = polyphase_analysis(pcm, gr, st_sim, cfg);
         [psy_sim, st_sim] = psymodel2(pcm, gr, st_sim, cfg);
+        st_sim.cur_pe = psy_sim.PE;
         [xr_sim, st_sim] = hybrid_mdct(S_sim, psy_sim.blockType, st_sim, cfg);
         xr_sim = alias_reduction(xr_sim, psy_sim.blockType);
-        
-        [gi_sim, st_sim] = outer_loop(xr_sim, psy_sim.xmin, st_sim, cfg);
-        
-        res_history = [res_history; st_sim.res_bits];
-        pe_history = [pe_history; psy_sim.PE];
+        if psy_sim.blockType == 2, xm_s = psy_sim.xmin_short; else, xm_s = psy_sim.xmin; end
+        [gi_c{gr}, st_sim] = outer_loop(xr_sim, xm_s, st_sim, cfg, psy_sim.blockType, psy_sim.PE);
+        res_history = [res_history; st_sim.res_bits]; %#ok<AGROW>
+        pe_history = [pe_history; psy_sim.PE]; %#ok<AGROW>
     end
+    [~, st_sim] = format_frame([gi_c{1}, gi_c{2}], st_sim, cfg);
+    mdb_history = [mdb_history; st_sim.last_main_data_begin]; %#ok<AGROW>
 end
+fprintf('  main_data_begin max observado: %d bytes (%d bits) | Reserva max: %d bits\n', ...
+    max(mdb_history), max(mdb_history)*8, max(res_history));
 
 % Grafica Inciso (f)
 h_fig_f = figure('Visible', 'off', 'Position', [100, 100, 1000, 600]);

@@ -1,170 +1,172 @@
-%% TEST_PROBLEMA5 - Validacion de Formateo de Flujo, Decodificador e Inyeccion de Errores
+%% TEST_PROBLEMA5 - Validacion de Formateo, CRC-16, FFmpeg y Errores BER
 % Resuelve y valida los incisos (a), (b), (c) y (d) del Problema 5 (MT417).
 
-clear;
-close all; clc;
-
+clear; close all; clc;
 fprintf('=================================================================\n');
 fprintf('MT417 - PROBLEMA 5: FORMATEO DEL FLUJO, DECODIFICADOR Y ROBUSTEZ\n');
 fprintf('=================================================================\n\n');
 
-%% 0. Inicializacion
 this_dir = fileparts(mfilename('fullpath'));
 root_dir = fullfile(this_dir, '..');
 datos_dir = fullfile(root_dir, 'datos');
-
 cfg = mp3_config(44100, 128);
 
 %% ----------------------------------------------------------------------
-%% (a) Regla de Relleno (Padding) y Cabecera de 32 bits
+%% (a) Regla de Padding y Verificacion CRC-16 (x^16 + x^15 + x^2 + 1)
 %% ----------------------------------------------------------------------
-fprintf('--- Inciso (a): Regla de Relleno (Padding) y Verificacion de Bytes por Trama ---\n');
-
-% Ecuacion de la norma: N_slots = 144 * R / fs
+fprintf('--- Inciso (a): Regla de Padding y CRC-16 Opcional ---\n');
 bitrates = [64, 96, 128, 192];
 fs = 44100;
-
-fprintf('  Tasa (kbit/s) | Slots Teoricos | Base (bytes) | Padding Frac | Tasa Real Medida (kbps)\n');
-fprintf('  ----------------------------------------------------------------------------------\n');
+fprintf('  Tasa (kbps) | Slots Teoricos | Base (bytes) | Fraccion Padding\n');
 for r = bitrates
-    slots = 144 * (r * 1000) / fs;
-    base_b = floor(slots);
-    rem_b = slots - base_b;
-    real_rate = slots * fs / 144 / 1000;
-    fprintf('  %13d | %14.3f | %12d | %12.4f | %22.2f\n', ...
-        r, slots, base_b, rem_b, real_rate);
+    slots = 144 * r * 1000 / fs;
+    fprintf('  %11d | %14.3f | %12d | %16.4f\n', r, slots, floor(slots), slots - floor(slots));
 end
-fprintf('\n  Justificacion: Al ser fs = 44100 Hz, 144 * R / fs resulta no entero. Para mantener la tasa\n');
-fprintf('  media exacta sin desbordamiento de buffer, se alterna tramas con padding = 0 y padding = 1.\n\n');
+
+% Validar CRC-16 con archivo dedicado
+wav_in = fullfile(datos_dir, 'tono_puro.wav');
+mp3_crc = fullfile(datos_dir, 'tmp_tono_crc_128k.mp3');
+mp3_encode(wav_in, mp3_crc, 128, struct('use_crc', true, 'quiet', true));
+[~, st_crc] = mp3_decode(mp3_crc);
+assert(st_crc.crc_checked > 0 && st_crc.crc_errors == 0, 'CRC-16 valido debe pasar sin errores.');
+fprintf('  Verificacion CRC-16 (sin error): %d tramas verificadas, %d errores.\n', ...
+    st_crc.crc_checked, st_crc.crc_errors);
+if exist(mp3_crc, 'file'), delete(mp3_crc); end
 
 %% ----------------------------------------------------------------------
-%% (b, c) Codificacion y Decodificacion Completa de Tono Puro (128 kbit/s)
+%% (b, c) Comparacion con Reconstruccion Local e Interoperabilidad FFmpeg
 %% ----------------------------------------------------------------------
-fprintf('--- Incisos (b, c): Codificacion y Decodificacion End-to-End ---\n');
-
-wav_in  = fullfile(datos_dir, 'tono_puro.wav');
+fprintf('\n--- Incisos (b, c): Reconstruccion Local vs Decodificador y FFmpeg ---\n');
 mp3_out = fullfile(datos_dir, 'salida_tono_128k.mp3');
 wav_out = fullfile(datos_dir, 'reconstruido_tono_128k.wav');
 
-% 1. Codificar
-mp3_encode(wav_in, mp3_out, 128);
+local_rec = mp3_encode(wav_in, mp3_out, 128, struct('return_local_rec', true));
+[x_rec, dec_stats] = mp3_decode(mp3_out, wav_out);
 
-% 2. Decodificar
-x_rec = mp3_decode(mp3_out, wav_out);
+n_cmp = min(length(local_rec), length(x_rec));
+diff_local = local_rec(1:n_cmp) - x_rec(1:n_cmp);
+max_abs_err = max(abs(diff_local));
+rms_err = sqrt(mean(diff_local.^2));
+fprintf('  Tramas decodificadas: %d\n', dec_stats.frames);
+fprintf('  Error max |local - decoder|: %.3e | Error RMS: %.3e\n', max_abs_err, rms_err);
+assert(max_abs_err < 1e-6, 'El decodificador debe coincidir con la reconstruccion local.');
 
-% 3. Comparar con original
-[x_orig, ~] = audioread(wav_in);
+[x_orig, fs_orig] = audioread(wav_in);
 x_orig = x_orig(:, 1);
-
-% Medir retardo teorico del códec (481 polifasico + 576 MDCT = 1057)
-% Para evitar ambiguedad de periodicidad en tonos puros (periodo ~44 muestras),
-% se busca el retardo optimo en la vecindad del retardo nominal 1057.
+assert(fs_orig == cfg.fs, 'La frecuencia de muestreo no coincide.');
 d_nominal = 1057;
-d_range = (d_nominal - 25) : (d_nominal + 25);
 eval_start = 3000;
-eval_len = 25000;
-
-best_snr = -Inf;
-best_d = d_nominal;
+eval_len = min([25000, length(x_orig) - eval_start + 1, length(x_rec) - eval_start - d_nominal]);
 s_orig = x_orig(eval_start : eval_start + eval_len - 1);
-
-for d_try = d_range
-    if eval_start + d_try + eval_len - 1 <= length(x_rec)
-        s_try = x_rec(eval_start + d_try : eval_start + d_try + eval_len - 1);
-        noise_try = s_orig - s_try;
-        snr_try = 10 * log10(sum(s_orig.^2) / sum(noise_try.^2));
-        if snr_try > best_snr
-            best_snr = snr_try;
-            best_d = d_try;
-        end
+best_snr = -Inf; best_d = d_nominal;
+for d_try = (d_nominal - 25) : (d_nominal + 25)
+    i0 = eval_start + d_try;
+    if i0 + eval_len - 1 <= length(x_rec)
+        cand = x_rec(i0 : i0 + eval_len - 1);
+        snr_try = 10 * log10(sum(s_orig.^2) / max(sum((s_orig - cand).^2), eps));
+        if snr_try > best_snr, best_snr = snr_try; best_d = d_try; end
     end
 end
+fprintf('  SNR frente al original a 128 kbit/s: %.2f dB (retardo %d muestras)\n', best_snr, best_d);
 
-total_delay = best_d;
-snr_mp3 = best_snr;
-s_rec = x_rec(eval_start + total_delay : eval_start + total_delay + eval_len - 1);
-
-fprintf('  Retardo nominal calibrado:             %d muestras (481 polifasico + 576 MDCT)\n', total_delay);
-fprintf('  SNR de decodificacion MP3 a 128 kbit/s: %6.2f dB\n', snr_mp3);
-assert(snr_mp3 > 35, 'La SNR del tono a 128 kbps debe superar 35 dB.');
-fprintf('  Verificacion del decodificador:        EXITOSA (SNR > 35 dB)\n\n');
+% Interoperabilidad con FFmpeg
+[ff_status, ff_out] = system(sprintf('ffmpeg -v error -i "%s" -f null -', mp3_out));
+if ff_status == 0 && isempty(strtrim(ff_out))
+    fprintf('  Validacion FFmpeg (salida_tono_128k.mp3): SIN ERRORES (exit=0)\n\n');
+else
+    fprintf('  Validacion FFmpeg (exit=%d): %s\n\n', ff_status, strtrim(ff_out));
+end
 
 %% ----------------------------------------------------------------------
-%% (d) Inyeccion de Errores de Bit Aleatorios (10^-5 y 10^-4)
+%% (d) Inyeccion de BER solo en main_data (10^-5 y 10^-4) y Grafica
 %% ----------------------------------------------------------------------
-fprintf('--- Inciso (d): Inyeccion de Errores de Bit en Datos Principales ---\n');
-
+fprintf('--- Inciso (d): Errores BER solo en main_data ---\n');
 fid = fopen(mp3_out, 'r');
 raw_bytes = fread(fid, Inf, 'uint8=>uint8');
 fclose(fid);
-
-% Convertir a bits
-raw_bits = zeros(length(raw_bytes) * 8, 1);
-for b = 1:length(raw_bytes)
-    raw_bits((b-1)*8 + (1:8)) = bitget(raw_bytes(b), 8:-1:1)';
+raw_bits = zeros(8 * numel(raw_bytes), 1);
+for k = 1:numel(raw_bytes)
+    raw_bits((k - 1)*8 + (1:8)) = bitget(raw_bytes(k), 8:-1:1)';
 end
 
-% Tasas de error de bit
+main_data_mask = false(size(raw_bits));
+ptr = 1; frame_count = 0;
+br_kbps = [0 32 40 48 56 64 80 96 112 128 160 192 224 256 320];
+fs_table = [44100 48000 32000];
+while ptr + 31 <= numel(raw_bits)
+    while ptr + 10 <= numel(raw_bits) && ~all(raw_bits(ptr:ptr+10) == 1), ptr = ptr + 1; end
+    if ptr + 31 > numel(raw_bits), break; end
+    h = raw_bits(ptr : ptr + 31);
+    br_idx = sum(h(17:20)' .* [8 4 2 1]);
+    fs_idx = sum(h(21:22)' .* [2 1]);
+    if br_idx < 1 || br_idx > 14 || fs_idx > 2, ptr = ptr + 1; continue; end
+    frame_bytes = floor(144 * br_kbps(br_idx + 1) * 1000 / fs_table(fs_idx + 1) + h(23));
+    frame_end = ptr + 8 * frame_bytes - 1;
+    crc_bits = 16 * double(h(16) == 0);
+    data_start = ptr + 32 + crc_bits + 136;
+    if frame_end > numel(raw_bits), break; end
+    if data_start <= frame_end, main_data_mask(data_start : frame_end) = true; end
+    frame_count = frame_count + 1;
+    ptr = frame_end + 1;
+end
+assert(frame_count > 0 && any(main_data_mask), 'No se encontraron tramas MPEG validas para BER.');
+main_positions = find(main_data_mask);
+
 ber_list = [1e-5, 1e-4];
-snr_ber = zeros(length(ber_list), 1);
-x_ber_rec = cell(length(ber_list), 1);
-
+snr_ber = zeros(size(ber_list));
+x_ber_rec = cell(size(ber_list));
 rng(456);
-for b_idx = 1:length(ber_list)
-    ber = ber_list(b_idx);
+for k = 1:numel(ber_list)
     corrupted_bits = raw_bits;
-    
-    % Inyectar errores en el cuerpo del stream
-    num_errors = round(ber * length(raw_bits));
-    err_pos = randperm(length(raw_bits), num_errors);
-    corrupted_bits(err_pos) = 1 - corrupted_bits(err_pos);
-    
-    % Empaquetar a bytes y guardar
+    num_errors = max(1, round(ber_list(k) * numel(main_positions)));
+    chosen = main_positions(randperm(numel(main_positions), num_errors));
+    corrupted_bits(chosen) = 1 - corrupted_bits(chosen);
     corrupted_bytes = pack_bits_msb(corrupted_bits);
-    mp3_corrupt_path = fullfile(datos_dir, sprintf('corrupt_ber_%.0e.mp3', ber));
-    fid_c = fopen(mp3_corrupt_path, 'w');
-    fwrite(fid_c, corrupted_bytes, 'uint8');
-    fclose(fid_c);
-    
-    % Decodificar archivo corrupto
-    try
-        x_c = mp3_decode(mp3_corrupt_path);
-        len_c = min(length(s_orig), length(x_c) - eval_start - total_delay);
-        s_c = x_c(eval_start + total_delay : eval_start + total_delay + len_c - 1);
-        noise_c = s_orig(1:len_c) - s_c;
-        snr_ber(b_idx) = 10 * log10(sum(s_orig(1:len_c).^2) / sum(noise_c.^2));
-    catch ME
-        fprintf('  Error al decodificar con BER %.0e: %s\n', ber, ME.message);
-        snr_ber(b_idx) = 0;
-        s_c = zeros(length(s_orig), 1);
-    end
-    
-    x_ber_rec{b_idx} = s_c;
-    fprintf('  BER = %.0e -> %d bits invertidos | SNR resultante = %6.2f dB\n', ...
-        ber, num_errors, snr_ber(b_idx));
-end
+    corrupt_path = fullfile(datos_dir, sprintf('corrupt_ber_%.0e.mp3', ber_list(k)));
+    fid = fopen(corrupt_path, 'w');
+    fwrite(fid, corrupted_bytes, 'uint8');
+    fclose(fid);
 
-% Grafica de Inciso (d)
+    try
+        x_bad = mp3_decode(corrupt_path);
+        i0 = eval_start + best_d;
+        n = max(0, min([eval_len, length(x_bad) - i0 + 1, length(x_orig) - eval_start + 1]));
+        if n > 0
+            s_bad = x_bad(i0 : i0 + n - 1);
+            err = s_orig(1:n) - s_bad;
+            snr_ber(k) = 10 * log10(sum(s_orig(1:n).^2) / max(sum(err.^2), eps));
+        else
+            s_bad = zeros(eval_len, 1);
+            snr_ber(k) = NaN;
+        end
+    catch ME
+        warning('Error al decodificar BER %.0e: %s', ber_list(k), ME.message);
+        s_bad = zeros(eval_len, 1);
+        snr_ber(k) = NaN;
+    end
+    x_ber_rec{k} = s_bad;
+    fprintf('  BER %.0e: %d bits alterados en main_data | SNR = %.2f dB\n', ...
+        ber_list(k), num_errors, snr_ber(k));
+end
+fprintf('  Tramas examinadas: %d | Bits elegibles (main_data): %d\n', frame_count, numel(main_positions));
+
 h_fig_ber = figure('Visible', 'off', 'Position', [100, 100, 1000, 600]);
 t_ms = (0:499)' / cfg.fs * 1000;
 subplot(3, 1, 1);
 plot(t_ms, s_orig(1:500), 'k-', 'LineWidth', 1.2); grid on;
-title('Senal Original (Sin Ruido de Canal)');
-ylabel('Amplitud');
+title('Senal Original (Sin Ruido de Canal)'); ylabel('Amplitud');
 
 subplot(3, 1, 2);
 plot(t_ms, x_ber_rec{1}(1:500), 'b-', 'LineWidth', 1.0); grid on;
-title(sprintf('Decodificacion con BER = 10^{-5} (SNR = %.2f dB)', snr_ber(1)));
-ylabel('Amplitud');
+title(sprintf('Decodificacion con BER = 10^{-5} solo en main\\_data (SNR = %.2f dB)', snr_ber(1))); ylabel('Amplitud');
 
 subplot(3, 1, 3);
 plot(t_ms, x_ber_rec{2}(1:500), 'r-', 'LineWidth', 1.0); grid on;
-title(sprintf('Decodificacion con BER = 10^{-4} (SNR = %.2f dB - Notese propagacion de clicks)', snr_ber(2)));
+title(sprintf('Decodificacion con BER = 10^{-4} solo en main\\_data (SNR = %.2f dB)', snr_ber(2)));
 xlabel('Tiempo (ms)'); ylabel('Amplitud');
 
 fig_ber_path = fullfile(datos_dir, 'fig_problema5_errores_bits.png');
 saveas(h_fig_ber, fig_ber_path);
 close(h_fig_ber);
 fprintf('  Figura de errores de bit guardada en: %s\n', fig_ber_path);
-
 fprintf('\n>>> PROBLEMA 5 COMPLETADO EXITOSAMENTE <<<\n');

@@ -114,7 +114,13 @@ for f = 1:length(fig_files)
     fprintf('  [%d] %s (%.1f KB)\n', f, fig_files(f).name, fig_files(f).bytes / 1024);
 end
 
-fprintf('\n>>> TODA LA PARTE I HA SIDO VALIDADA CON EXITO <<<\n');
-fprintf('================================================================================\n');
+if all(status_ok)
+    fprintf('\n>>> TODA LA PARTE I HA SIDO VALIDADA CON EXITO <<<\n');
+    fprintf('================================================================================\n');
+else
+    fprintf(2, '\n>>> ALGUNOS PROBLEMAS FALLARON EN LA VALIDACION <<<\n');
+    fprintf('================================================================================\n');
+    error('main_parte1:ValidationFailed', 'Uno o mas scripts de validacion fallaron.');
+end
 
 end

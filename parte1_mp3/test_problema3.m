@@ -58,29 +58,37 @@ w_stop(7:12)  = sin(pi / 12 * ((0:5)' + 0.5));
 w_stop(13:18) = 1.0;
 w_stop(19:36) = sin(pi / 36 * ((18:35)' + 0.5));
 
-% 1. Transicion Normal -> Start
-% Zona de solapamiento: ultimas 18 de Normal vs primeras 18 de Start
+% 1. Transicion Normal -> Start (N = 18)
 err_norm_start = max(abs((w_norm(19:36).^2 + w_start(1:18).^2) - 1.0));
+err2_norm_start = max(abs(w_norm(19:36).*w_norm(36:-1:19) - w_start(1:18).*w_start(18:-1:1)));
 
-% 2. Transicion Start -> Short (en la zona de solapamiento de bloque corto de 6 muestras)
-% Start cae con ventana corta en [25:30], Short sube en [1:6]
+% 2. Transicion Start -> Short (N_s = 6, zona [25:30] de Start vs [1:6] de Short)
 err_start_short = max(abs((w_start(25:30).^2 + w_short(1:6).^2) - 1.0));
+err2_start_short = max(abs(w_start(25:30).*w_start(30:-1:25) - w_short(1:6).*w_short(6:-1:1)));
 
-% 3. Transicion Short -> Stop
-% Short cae en [7:12], Stop sube en [7:12]
+% 3. Transicion Short -> Short (N_s = 6)
+err_short_short = max(abs((w_short(7:12).^2 + w_short(1:6).^2) - 1.0));
+err2_short_short = max(abs(w_short(7:12).*w_short(12:-1:7) - w_short(1:6).*w_short(6:-1:1)));
+
+% 4. Transicion Short -> Stop (N_s = 6, zona [7:12] de Short vs [7:12] de Stop)
 err_short_stop = max(abs((w_short(7:12).^2 + w_stop(7:12).^2) - 1.0));
+err2_short_stop = max(abs(w_short(7:12).*w_short(12:-1:7) - w_stop(7:12).*w_stop(12:-1:7)));
 
-% 4. Transicion Stop -> Normal
-% Stop cae con ventana larga en [19:36], Normal sube en [1:18]
+% 5. Transicion Stop -> Normal (N = 18)
 err_stop_norm = max(abs((w_stop(19:36).^2 + w_norm(1:18).^2) - 1.0));
+err2_stop_norm = max(abs(w_stop(19:36).*w_stop(36:-1:19) - w_norm(1:18).*w_norm(18:-1:1)));
 
-fprintf('  Error maximo Normal -> Start: %.4e\n', err_norm_start);
-fprintf('  Error maximo Start  -> Short: %.4e\n', err_start_short);
-fprintf('  Error maximo Short  -> Stop:  %.4e\n', err_short_stop);
-fprintf('  Error maximo Stop   -> Normal: %.4e\n', err_stop_norm);
-assert(max([err_norm_start, err_start_short, err_short_stop, err_stop_norm]) < 1e-12, ...
-    'Fallo en la condicion de cancelacion de alias en ventanas conmutadas');
-fprintf('  Verificacion de todas las transiciones legales: EXITOSA\n\n');
+fprintf('  Transicion       | Cond. 1 Ec.(8) (energia=1) | Cond. 2 Ec.(8) (cruce alias)\n');
+fprintf('  ---------------------------------------------------------------------------\n');
+fprintf('  Normal -> Start  | %12.4e               | %12.4e\n', err_norm_start, err2_norm_start);
+fprintf('  Start  -> Short  | %12.4e               | %12.4e\n', err_start_short, err2_start_short);
+fprintf('  Short  -> Short  | %12.4e               | %12.4e\n', err_short_short, err2_short_short);
+fprintf('  Short  -> Stop   | %12.4e               | %12.4e\n', err_short_stop, err2_short_stop);
+fprintf('  Stop   -> Normal | %12.4e               | %12.4e\n', err_stop_norm, err2_stop_norm);
+assert(max([err_norm_start, err_start_short, err_short_short, err_short_stop, err_stop_norm, ...
+            err2_norm_start, err2_start_short, err2_short_short, err2_short_stop, err2_stop_norm]) < 1e-12, ...
+    'Fallo en las condiciones de Ec. (8) para cancelacion de alias en ventanas conmutadas');
+fprintf('  Verificacion de ambas condiciones de Ec. (8) en todas las fronteras: EXITOSA\n\n');
 
 % Grafica de las 4 ventanas
 h_fig_win = figure('Visible', 'off', 'Position', [100, 100, 1000, 600]);
@@ -200,59 +208,33 @@ fprintf('  Ataque principal localizado en muestra: %d (t = %.2f ms)\n', ...
 len_10ms = round(0.010 * fs); % ~441 muestras
 pre_attack_idx = max(1, attack_sample - len_10ms) : (attack_sample - 1);
 
-% Simular codificacion forzando Bloques Largos vs Conmutacion Adaptativa
-% (Reconstruccion directa analisis-sintesis MDCT con y sin adaptacion)
-st_long_enc = mp3_state_init(cfg);
-st_long_dec = mp3_state_init(cfg);
+% Codificar y decodificar transitorio.wav a 64 kbit/s (con cuantificacion real)
+wav_trans_in = fullfile(datos_dir, 'transitorio.wav');
+mp3_long_64  = fullfile(datos_dir, 'tmp_trans_long_64k.mp3');
+mp3_adapt_64 = fullfile(datos_dir, 'tmp_trans_adapt_64k.mp3');
 
-st_adapt_enc = mp3_state_init(cfg);
-st_adapt_dec = mp3_state_init(cfg);
+opts_long = struct('force_block_type', 0, 'quiet', true);
+opts_adapt = struct('force_block_type', [], 'quiet', true);
 
-nFr = floor(length(x_trans) / cfg.samples_per_frame);
-x_rec_long  = zeros(nFr * cfg.samples_per_frame, 1);
-x_rec_adapt = zeros(nFr * cfg.samples_per_frame, 1);
+mp3_encode(wav_trans_in, mp3_long_64, 64, opts_long);
+mp3_encode(wav_trans_in, mp3_adapt_64, 64, opts_adapt);
 
-for fr = 1:nFr
-    pcm = get_frame(x_trans, fr, cfg);
-    for gr = 1:2
-        % Analisis polifasico
-        [S, st_long_enc]  = polyphase_analysis(pcm, gr, st_long_enc, cfg);
-        [~, st_adapt_enc] = polyphase_analysis(pcm, gr, st_adapt_enc, cfg);
-        
-        % Psicoacustica (adaptativa)
-        [psy, st_adapt_enc] = psymodel2(pcm, gr, st_adapt_enc, cfg);
-        
-        % MDCT
-        % Caso 1: Forzando bloques largos (blockType = 0)
-        [xr_l, st_long_enc] = hybrid_mdct(S, 0, st_long_enc, cfg);
-        xr_l = alias_reduction(xr_l, 0);
-        
-        % Caso 2: Conmutacion adaptativa
-        [xr_a, st_adapt_enc] = hybrid_mdct(S, psy.blockType, st_adapt_enc, cfg);
-        xr_a = alias_reduction(xr_a, psy.blockType);
-        
-        % Sintesis IMDCT
-        xr_l_dec = alias_reconstruction(xr_l, 0);
-        [S_rec_l, st_long_dec] = hybrid_imdct(xr_l_dec, 0, st_long_dec, cfg);
-        [pcm_rec_l, st_long_dec] = polyphase_synthesis(S_rec_l, st_long_dec, cfg);
-        
-        xr_a_dec = alias_reconstruction(xr_a, psy.blockType);
-        [S_rec_a, st_adapt_dec] = hybrid_imdct(xr_a_dec, psy.blockType, st_adapt_dec, cfg);
-        [pcm_rec_a, st_adapt_dec] = polyphase_synthesis(S_rec_a, st_adapt_dec, cfg);
-        
-        out_idx = ((fr - 1) * 2 + (gr - 1)) * 576 + (1:576);
-        x_rec_long(out_idx)  = pcm_rec_l;
-        x_rec_adapt(out_idx) = pcm_rec_a;
-    end
-end
+x_rec_long  = mp3_decode(mp3_long_64);
+x_rec_adapt = mp3_decode(mp3_adapt_64);
 
-% Medir retardo de la cadena completa (filtro polifasico + MDCT)
-[r_x, lags] = xcorr(x_rec_long, x_trans);
-[~, mx] = max(abs(r_x));
-chain_delay = lags(mx);
-fprintf('  Retardo total de la cadena hibrida: %d muestras\n', chain_delay);
+if exist(mp3_long_64, 'file'), delete(mp3_long_64); end
+if exist(mp3_adapt_64, 'file'), delete(mp3_adapt_64); end
 
-% Alinear senales
+% Medir retardo de la cadena completa alrededor del retardo nominal 1057
+d_nom = 1057;
+[r_x, lags] = xcorr(x_rec_adapt, x_trans, d_nom + 100);
+valid_lag = (lags >= d_nom - 40) & (lags <= d_nom + 40);
+[~, mx_sub] = max(abs(r_x(valid_lag)));
+lags_sub = lags(valid_lag);
+chain_delay = lags_sub(mx_sub);
+fprintf('  Retardo total de la cadena hibrida a 64 kbit/s: %d muestras\n', chain_delay);
+
+% Alinear senales en los 10 ms previos al ataque
 eval_orig = x_trans(pre_attack_idx);
 eval_long = x_rec_long(pre_attack_idx + chain_delay);
 eval_adapt = x_rec_adapt(pre_attack_idx + chain_delay);
@@ -265,9 +247,9 @@ E_err_adapt = sum(err_adapt.^2);
 
 diff_preecho_db = 10 * log10((E_err_long + 1e-12) / (E_err_adapt + 1e-12));
 
-fprintf('  Energia de error pre-eco (Bloques Largos):      %.4e\n', E_err_long);
-fprintf('  Energia de error pre-eco (Conmutacion Cortos):  %.4e\n', E_err_adapt);
-fprintf('  Reduccion de pre-eco mediante conmutacion:      %6.2f dB\n\n', diff_preecho_db);
+fprintf('  Energia de error pre-eco 64 kbps (Solo Bloques Largos): %.4e\n', E_err_long);
+fprintf('  Energia de error pre-eco 64 kbps (Conmutacion):         %.4e\n', E_err_adapt);
+fprintf('  Reduccion de pre-eco a 64 kbit/s:                       %6.2f dB\n\n', diff_preecho_db);
 
 % Grafica de pre-eco
 h_fig_preecho = figure('Visible', 'off', 'Position', [100, 100, 1000, 600]);
@@ -277,15 +259,15 @@ plot(t_eval_ms, eval_orig, 'k-', 'LineWidth', 1.5); hold on;
 plot(t_eval_ms, eval_long, 'r--', 'LineWidth', 1.2);
 plot(t_eval_ms, eval_adapt, 'b-.', 'LineWidth', 1.2);
 grid on;
-title(sprintf('Forma de Onda en los 10 ms Previos al Ataque (Pre-eco: Reduccion de %.2f dB)', diff_preecho_db));
+title(sprintf('Pre-eco a 64 kbit/s en los 10 ms Previos al Ataque (Reduccion: %.2f dB)', diff_preecho_db));
 xlabel('Tiempo (ms)'); ylabel('Amplitud');
-legend('Original', 'Solo Bloques Largos (con pre-eco)', 'Conmutacion Adaptativa', 'Location', 'northwest');
+legend('Original', 'Solo Bloques Largos (64 kbps)', 'Conmutacion Adaptativa (64 kbps)', 'Location', 'northwest');
 
 subplot(2, 1, 2);
 plot(t_eval_ms, err_long, 'r--', 'LineWidth', 1.2); hold on;
 plot(t_eval_ms, err_adapt, 'b-', 'LineWidth', 1.2);
 grid on;
-title('Error de Reconstruccion en la Zona Previa al Ataque');
+title('Error de Reconstruccion a 64 kbit/s en la Zona Previa al Ataque');
 xlabel('Tiempo (ms)'); ylabel('Amplitud del Error');
 legend('Error Bloque Largo', 'Error Conmutacion Adaptativa');
 
